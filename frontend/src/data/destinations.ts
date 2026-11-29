@@ -32,7 +32,7 @@ export const DESTINATION_SAMPLES: Destination[] = [
 
 {
   id: "sanfang-qixiang",
-  name: { zh: "三坊七巷", en: "Sanfang Qixiang" },
+  name: { zh: "三坊七巷", en: "Three Lanes and Seven Alleys" },
   category: "heritage",
   district: { zh: "鼓楼区", en: "Gulou" },
 
