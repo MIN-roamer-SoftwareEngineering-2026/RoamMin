@@ -1,0 +1,254 @@
+/*
+ * Motion layer: the "alive but calm" pass inspired by map-first travel planners
+ * such as Pitravel (圆周旅迹). Pitravel itself ships as a single-page app, so this
+ * file mirrors its interaction principles rather than copying its markup:
+ * soft staggered entrances, springy hover, images that breathe, and buttons that
+ * react to the pointer. Everything respects prefers-reduced-motion.
+ */
+
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes mr-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mr-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mr-shimmer {
+  from {
+    background-position: -220% 0;
+  }
+  to {
+    background-position: 220% 0;
+  }
+}
+
+/* ---------- page entrance ---------- */
+
+.page-shell {
+  animation: mr-fade 0.36s ease both;
+}
+
+.page-heading,
+.my-home-heading,
+.ai-hero {
+  animation: mr-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* ---------- staggered cards ---------- */
+
+.destination-card,
+.social-item,
+.space-stats button,
+.ai-card,
+.people-panel,
+.trip-detail-card {
+  animation: mr-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.destination-card:nth-child(1),
+.social-item:nth-child(1),
+.space-stats button:nth-child(1) {
+  animation-delay: 0.02s;
+}
+.destination-card:nth-child(2),
+.social-item:nth-child(2),
+.space-stats button:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.destination-card:nth-child(3),
+.social-item:nth-child(3),
+.space-stats button:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.destination-card:nth-child(4),
+.social-item:nth-child(4),
+.space-stats button:nth-child(4) {
+  animation-delay: 0.17s;
+}
+.destination-card:nth-child(5),
+.social-item:nth-child(5) {
+  animation-delay: 0.22s;
+}
+.destination-card:nth-child(6),
+.social-item:nth-child(6) {
+  animation-delay: 0.27s;
+}
+.destination-card:nth-child(7) {
+  animation-delay: 0.32s;
+}
+.destination-card:nth-child(8) {
+  animation-delay: 0.37s;
+}
+.destination-card:nth-child(9) {
+  animation-delay: 0.42s;
+}
+
+/* ---------- springy hover ---------- */
+
+.destination-card,
+.social-item,
+.space-stats button,
+.people-panel {
+  transition:
+    transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.38s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.38s ease;
+  will-change: transform;
+}
+
+.destination-card:hover,
+.social-item:hover {
+  transform: translate3d(0, -6px, 0);
+}
+
+.destination-card:active,
+.social-item:active {
+  transform: translate3d(0, -2px, 0) scale(0.996);
+}
+
+.space-stats button:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.space-stats button:active {
+  transform: scale(0.99);
+}
+
+/* arrows nudge toward the target */
+.destination-card-foot svg,
+.stat-arrow,
+.sidebar-logout svg {
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.destination-card:hover .destination-card-foot svg,
+.space-stats button:hover .stat-arrow {
+  transform: translate3d(4px, 0, 0);
+}
+
+/* ---------- images that breathe ---------- */
+
+.destination-hero {
+  transition: background-position 0.7s ease, background-size 0.7s ease;
+  background-size: 104% 104%;
+  background-position: center;
+}
+
+.destination-hero:hover {
+  background-position: center 42%;
+  background-size: 108% 108%;
+}
+
+.destination-cover-photo {
+  transition: transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------- buttons ---------- */
+
+.button,
+.button-primary,
+.button-secondary {
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.28s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.button:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+}
+
+.button:active:not(:disabled) {
+  transform: translate3d(0, 0, 0) scale(0.98);
+}
+
+.button-primary:hover:not(:disabled) {
+  box-shadow: 0 12px 26px rgba(161, 216, 242, 0.22);
+}
+
+/* ---------- navigation feedback ---------- */
+
+.app-sidebar nav a {
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    padding-left 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.app-sidebar nav a:hover {
+  padding-left: 4px;
+}
+
+/* ---------- skeletons ---------- */
+
+.loading-state,
+.loading-spinner {
+  border-radius: 14px;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.04) 20%,
+    rgba(161, 216, 242, 0.12) 42%,
+    rgba(255, 255, 255, 0.04) 64%
+  );
+  background-size: 220% 100%;
+  animation: mr-shimmer 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .page-shell,
+  .page-heading,
+  .my-home-heading,
+  .ai-hero,
+  .destination-card,
+  .social-item,
+  .space-stats button,
+  .ai-card,
+  .people-panel,
+  .trip-detail-card {
+    animation: none;
+  }
+
+  .destination-card,
+  .social-item,
+  .space-stats button,
+  .people-panel,
+  .button,
+  .button-primary,
+  .button-secondary {
+    transition: none;
+  }
+
+  .destination-hero,
+  .destination-cover-photo {
+    transition: none;
+  }
+
+  .loading-state,
+  .loading-spinner {
+    animation: none;
+  }
+}

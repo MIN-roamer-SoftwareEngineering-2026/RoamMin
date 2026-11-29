@@ -49,6 +49,60 @@ export function HomePage() {
           )}
         </div>
       </section>
+      <section className="ai-showcase" aria-labelledby="ai-showcase-title">
+        <div className="ai-showcase-copy">
+          <span className="ai-ghost ai-ghost-1" aria-hidden="true">
+            {en ? "Smart parsing" : "智能解析"}
+          </span>
+          <span className="ai-ghost ai-ghost-2" aria-hidden="true">
+            {en ? "Co-editing" : "共同编辑"}
+          </span>
+          <span className="ai-ghost ai-ghost-3" aria-hidden="true">
+            {en ? "Nearby" : "周边看一看"}
+          </span>
+          <span className="ai-ghost ai-ghost-4" aria-hidden="true">
+            {en ? "Activities" : "活动"}
+          </span>
+          <h2 id="ai-showcase-title">{en ? "AI assistant" : "AI 助手"}</h2>
+          <p>
+            {en
+              ? "Describe the trip you have in mind. The assistant drafts a day-by-day plan, and you keep adjusting destinations and routes as you go."
+              : "把想去的地方说给它听，AI 会先生成一份按天安排的行程草稿；目的地和路线，随时可以再改。"}
+          </p>
+          <Link className="atlas-login" to="/register">
+            {en ? "Try the AI planner" : "试用 AI 规划"}
+            <ArrowRight size={15} />
+          </Link>
+        </div>
+        <div className="ai-showcase-visual" aria-hidden="true">
+          <div className="ai-phone">
+            <div className="ai-route">
+              <svg viewBox="0 0 200 230" fill="none">
+                <path
+                  d="M126 34 C 96 62, 60 76, 72 108 C 84 140, 130 138, 126 164 C 122 190, 76 186, 74 206"
+                  stroke="rgba(161,216,242,0.85)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="1 9"
+                />
+              </svg>
+              <span className="ai-node ai-node-1">1</span>
+              <span className="ai-node ai-node-2">2</span>
+              <span className="ai-node ai-node-3">3</span>
+              <span className="ai-node ai-node-4">4</span>
+            </div>
+            <div className="ai-phone-input">
+              {en ? "Plan a 2-day Fuzhou trip" : "帮我规划福州两日行程"}
+            </div>
+          </div>
+          <span className="ai-float ai-float-1">
+            {en ? "Day-by-day plan in seconds" : "智能生成每日安排"}
+          </span>
+          <span className="ai-float ai-float-2">
+            {en ? "Adjust stops any time" : "随时调整路线"}
+          </span>
+        </div>
+      </section>
       <section
         className="fuzhou-places"
         aria-labelledby="fuzhou-places-heading"

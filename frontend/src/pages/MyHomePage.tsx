@@ -31,9 +31,17 @@ import {
   PaperPlaneTilt,
   GlobeHemisphereWest,
 } from "@phosphor-icons/react";
-import { AtlasGlobe } from "../components/AtlasGlobe";
+import { JourneyCards } from "../components/JourneyCards";
 
 type Tab = "trips" | "favorites" | "buddies" | "joined";
+
+/** Call-to-action copy shown in a stat tile when its counter is zero. */
+const EMPTY_CALL_KEY: Record<Tab, string> = {
+  trips: "emptyCallTrips",
+  favorites: "emptyCallFavorites",
+  buddies: "emptyCallBuddies",
+  joined: "emptyCallJoined",
+};
 
 export function MyHomePage() {
   const { t, i18n } = useTranslation();
@@ -249,7 +257,7 @@ export function MyHomePage() {
           <h2>{t("coverTitle")}</h2>
           <p>{t("coverCaption")}</p>
         </div>
-        <AtlasGlobe />
+        <JourneyCards />
       </div>
       <header className="my-home-heading">
         <div className="my-home-identity">
@@ -314,10 +322,18 @@ export function MyHomePage() {
             </span>
             <span>
               <span className="stat-label">{t(label)}</span>
-              <strong>
-                {loading || error ? "—" : value.toString().padStart(2, "0")}
+              <strong className={!loading && !error && value === 0 ? "stat-none" : undefined}>
+                {loading || error
+                  ? "—"
+                  : value === 0
+                    ? t("statNone")
+                    : String(value)}
               </strong>
-              <small>{t(hint)}</small>
+              <small>
+                {!loading && !error && value === 0
+                  ? t(EMPTY_CALL_KEY[key as Tab])
+                  : t(hint)}
+              </small>
             </span>
             <ArrowUpRight className="stat-arrow" size={16} />
           </button>

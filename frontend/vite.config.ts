@@ -5,6 +5,12 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // Some editors save files by atomic replace, which makes the native file
+    // watcher throw EBUSY on Windows. Polling keeps HMR stable during demos.
+    watch: {
+      usePolling: true,
+      interval: 300,
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8080',

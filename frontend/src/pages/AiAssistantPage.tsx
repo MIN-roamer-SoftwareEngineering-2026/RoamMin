@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChatCircleDots, Info, MapTrifold } from "@phosphor-icons/react";
+import { ChatCircleDots, Info, MapTrifold, Sparkle } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { AiChatPanel } from "../components/ai/AiChatPanel";
 import { ItineraryGenerator } from "../components/ai/ItineraryGenerator";
@@ -11,14 +11,15 @@ export function AiAssistantPage() {
 
   return (
     <main className="page-shell ai-page">
-      <header className="page-heading">
-        <div>
-          <h1>{t("aiAssistant")}</h1>
-          <p className="muted">{t("aiIntro")}</p>
-        </div>
+      <header className="ai-hero">
+        <span className="ai-mark" aria-hidden="true">
+          <Sparkle size={26} weight="duotone" />
+        </span>
+        <h1>{t("aiAssistant")}</h1>
+        <p>{t("aiIntro")}</p>
       </header>
-      <p className="ai-notice">
-        <Info size={20} aria-hidden="true" />
+      <p className="ai-hint">
+        <Info size={16} aria-hidden="true" />
         {t("aiVerify")}
       </p>
       <div className="ai-mode" role="group" aria-label={t("aiAssistant")}>

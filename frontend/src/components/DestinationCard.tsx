@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Buildings, MapPin, Mountains, Tree, Waves } from "@phosphor-icons/react";
 import type { Destination, DestinationCategory, Localized } from "../data/destinations";
+import { destinationCover } from "../data/covers";
 
 export const CATEGORY_GLYPH: Record<DestinationCategory, JSX.Element> = {
   heritage: <Buildings size={40} weight="duotone" />,
@@ -31,7 +32,14 @@ export function DestinationCard({
   return (
     <Link className="destination-card" to={`/destinations/${item.id}`}>
       <div className={`destination-cover category-${item.category}`}>
-        <span className="destination-cover-glyph">{CATEGORY_GLYPH[item.category]}</span>
+        <img
+          className="destination-cover-photo"
+          src={destinationCover(item.id)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <span className="destination-cover-shade" aria-hidden />
         <span className="destination-cover-category">
           {t(`dest.${item.category}`)}
         </span>
