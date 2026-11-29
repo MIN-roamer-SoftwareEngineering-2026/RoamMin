@@ -640,3 +640,20 @@
     grid-template-columns: 1fr;
   }
 }
+.destination-action-pair {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  max-width: 100%;
+}
+
+.destination-action-pair > .button {
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .destination-action-pair {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+}
