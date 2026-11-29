@@ -44,14 +44,14 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
     assert.match(await titleInput.inputValue(), /三坊七巷/, "title should carry the destination name");
     assert.equal(await destInput.inputValue(), "三坊七巷", "destination field should be prefilled");
     const hint = page.locator(".trip-form-panel .field-hint");
-    assert.match(await hint.innerText(), /已从目的地/, "hint should say where the values came from");
+    assert.match(await hint.innerText(), /已从推荐地点/, "hint should say where the values came from");
     assert.equal(
       await hint.locator("a").getAttribute("href"),
       "/destinations/sanfang-qixiang",
       "hint link should return to the source destination",
     );
     await page.getByRole("button", { name: "浅色", exact: true }).click();
-    await page.waitForTimeout(160);
+    await page.waitForTimeout(700);
 
     // 2b. The prefill feeds the Team B destination picker: opening it narrows to the same place
     await destInput.click();
