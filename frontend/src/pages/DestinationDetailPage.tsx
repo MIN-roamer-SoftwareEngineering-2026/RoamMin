@@ -172,14 +172,29 @@ export function DestinationDetailPage() {
         </ol>
       </section>
 
-      <div className="destination-detail-actions">
-        <Link
-          className="button button-primary"
-          to={user ? `/trips/new?from=${destination.id}` : "/login"}
-        >
-          {user ? t("dest.planTrip") : t("dest.loginToPlan")}
-          <ArrowUpRight size={16} />
-        </Link>
+            <div className="destination-detail-actions">
+        <div className="destination-action-pair">
+          <Link
+            className="button button-primary"
+            to={user ? `/trips/new?from=${destination.id}` : "/login"}
+          >
+            {user ? t("dest.planTrip") : t("dest.loginToPlan")}
+            <ArrowUpRight size={16} />
+          </Link>
+
+          <a
+            className="button button-secondary destination-xhs-link"
+            href={`https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(
+              pickText(destination.name, language),
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {language === "en" ? "Xiaohongshu guides" : "小红书攻略"}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+
         <p className="field-hint">{t("dest.planHint")}</p>
       </div>
 
