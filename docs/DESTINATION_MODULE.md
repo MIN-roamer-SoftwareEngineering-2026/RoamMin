@@ -78,6 +78,8 @@ Everything stays inside `frontend/src/destination.css` plus four custom properti
 
 Deliberate trade-offs: card bodies use `:has()` to tint by category (supported by the browsers this project targets; without support the surface colour still applies), and the hero reuses the inline `--hero-photo` variable already set by the detail page, so no extra markup was needed.
 
+Evidence on `test/record1/destination/`: `08-list-guide-skin-1129-b451bac.png`, `09-detail-guide-skin-1129-b451bac.png`, `10-detail-dark-guide-skin-1129-b451bac.png`, `11-mobile-guide-skin-1129-b451bac.png` (390px) and `12-en-guide-skin-1129-b451bac.png`, all captured from commit `b451bac`.
+
 ## Not wired yet
 
 - Places API (`GET /destinations`, `GET /destinations/{id}`): swap the data source once the API fields are aligned with the sample structure.
