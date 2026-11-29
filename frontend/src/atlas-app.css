@@ -1,0 +1,304 @@
+/*
+ * Atlas skin for the signed-in workspace.
+ *
+ * The marketing page (`.atlas-home`) uses a Fuzhou-travel-poster language:
+ * deep ink blue, ice-blue script lettering, thin rules and quiet cards.
+ * The signed-in pages still carried the older warm-orange palette, so this
+ * layer re-points the shared tokens to the atlas palette and restyles the
+ * shell (topbar, sidebar, cards, buttons, fields, tabs).
+ *
+ * Scope: dark theme only. Light theme keeps its current look.
+ * Imported last in `main.tsx` so it wins over account.css / themes.css.
+ */
+
+:root[data-theme="dark"] {
+  --bg: #0f151d;
+  --surface: #151d27;
+  --raised: #1b2532;
+  --card-bg: #161f2a;
+  --soft-surface: #141d27;
+  --chrome: #0e151d;
+  --border: rgba(148, 190, 216, 0.16);
+  --line-strong: rgba(148, 190, 216, 0.3);
+  --hover-border: rgba(161, 216, 242, 0.42);
+  --muted: #93a9ba;
+  --text: #ecf4f9;
+  --text-secondary: #c8d8e3;
+  --accent: #a1d8f2;
+  --accent-hover: #c9ecfb;
+  --accent-link-hover: #c9ecfb;
+  --accent-ink: #0c1621;
+  --hover-surface: rgba(161, 216, 242, 0.08);
+  --active-bg: rgba(161, 216, 242, 0.12);
+  --active-border: rgba(161, 216, 242, 0.32);
+  --selected-bg: rgba(161, 216, 242, 0.18);
+  --badge-bg: rgba(161, 216, 242, 0.1);
+  --pill-border: rgba(161, 216, 242, 0.24);
+  --pill-text: #b9dcee;
+  --field-bg: #101823;
+  --progress-track: rgba(161, 216, 242, 0.16);
+  --stat-orange: rgba(244, 198, 154, 0.1);
+  --stat-orange-ink: #f0c49a;
+  --stat-green: rgba(178, 226, 190, 0.1);
+  --stat-green-ink: #b7e3c1;
+  --stat-blue: rgba(161, 216, 242, 0.12);
+  --stat-blue-ink: #bfe6fa;
+  --stat-purple: rgba(200, 190, 240, 0.1);
+  --stat-purple-ink: #cfc4ef;
+  --empty-ink: #9fb6c6;
+  --empty-core: #1a2430;
+  --empty-edge: #151e28;
+  --empty-halo: #121a23;
+  --empty-outline: #22303c;
+  --error-bg: #3b2323;
+  --error-ink: #ffc9c2;
+  --error-border: #7d4747;
+  --warning-bg: #3a3220;
+  --warning-border: #7c6a3d;
+  --warning-ink: #ffe2a8;
+}
+
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(1100px 620px at 78% -12%, rgba(161, 216, 242, 0.08), transparent 62%),
+    radial-gradient(760px 520px at 4% 108%, rgba(90, 140, 176, 0.1), transparent 60%),
+    var(--bg);
+}
+
+:root[data-theme="dark"] .app-frame {
+  background: transparent;
+}
+
+/* ---------- shell ---------- */
+
+:root[data-theme="dark"] .topbar {
+  background: rgba(14, 21, 29, 0.82);
+  backdrop-filter: blur(14px);
+  border-bottom-color: rgba(148, 190, 216, 0.14);
+}
+
+:root[data-theme="dark"] .app-sidebar {
+  background: linear-gradient(180deg, rgba(21, 31, 43, 0.72), rgba(11, 17, 24, 0.92));
+  border-right-color: rgba(148, 190, 216, 0.12);
+}
+
+:root[data-theme="dark"] .app-sidebar nav a {
+  border-radius: 10px;
+  color: #a9bccb;
+}
+
+:root[data-theme="dark"] .app-sidebar nav a:hover {
+  background: rgba(161, 216, 242, 0.07);
+  color: #e8f4fb;
+}
+
+:root[data-theme="dark"] .app-sidebar nav a.active {
+  background: rgba(161, 216, 242, 0.12);
+  color: #d9f1fd;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+:root[data-theme="dark"] .sidebar-section-label {
+  color: #7f97a8;
+  letter-spacing: 0.12em;
+}
+
+/* ---------- type ---------- */
+
+:root[data-theme="dark"] .eyebrow {
+  font-family: "Segoe Script", "Snell Roundhand", "Palatino Linotype", Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--accent);
+}
+
+:root[data-theme="dark"] .my-home-heading h1,
+:root[data-theme="dark"] .page-heading h1 {
+  letter-spacing: -0.01em;
+}
+
+:root[data-theme="dark"] .text-link,
+:root[data-theme="dark"] .link-button {
+  color: var(--accent);
+}
+
+/* ---------- cards ---------- */
+
+:root[data-theme="dark"] .social-item,
+:root[data-theme="dark"] .completion-card,
+:root[data-theme="dark"] .people-panel,
+:root[data-theme="dark"] .invite-panel,
+:root[data-theme="dark"] .destination-picker,
+:root[data-theme="dark"] .about-bio,
+:root[data-theme="dark"] .my-home-identity {
+  background: linear-gradient(180deg, rgba(28, 40, 54, 0.72), rgba(20, 29, 40, 0.86));
+  border: 1px solid rgba(148, 190, 216, 0.14);
+  border-radius: 16px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+}
+
+/* ---------- controls ---------- */
+
+:root[data-theme="dark"] .button-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+  box-shadow: 0 8px 22px rgba(161, 216, 242, 0.16);
+}
+
+:root[data-theme="dark"] .button-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+:root[data-theme="dark"] .button-secondary {
+  border-color: rgba(148, 190, 216, 0.28);
+  color: #dbe9f2;
+}
+
+:root[data-theme="dark"] .button-secondary:hover:not(:disabled) {
+  border-color: var(--hover-border);
+  background: var(--hover-surface);
+}
+
+:root[data-theme="dark"] .search-field input,
+:root[data-theme="dark"] .form-row input,
+:root[data-theme="dark"] .form-row select,
+:root[data-theme="dark"] .form-row textarea,
+:root[data-theme="dark"] .compact-create-form input,
+:root[data-theme="dark"] .compact-create-form select,
+:root[data-theme="dark"] .destination-picker-toggle {
+  background: rgba(9, 15, 22, 0.7);
+  border-color: rgba(148, 190, 216, 0.18);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .search-field input:focus-visible,
+:root[data-theme="dark"] .form-row input:focus-visible,
+:root[data-theme="dark"] .form-row select:focus-visible,
+:root[data-theme="dark"] .form-row textarea:focus-visible {
+  outline: 2px solid rgba(161, 216, 242, 0.55);
+  outline-offset: 1px;
+}
+
+/* ---------- tabs ---------- */
+
+:root[data-theme="dark"] .home-tabs button[aria-selected="true"] {
+  color: #d9f1fd;
+  border-color: var(--accent);
+}
+
+:root[data-theme="dark"] .home-tabs button span {
+  background: rgba(161, 216, 242, 0.1);
+  color: #bfe6fa;
+}
+
+/* ---------- empty / loading ---------- */
+
+:root[data-theme="dark"] .empty-icon,
+:root[data-theme="dark"] .loading-spinner {
+  color: rgba(161, 216, 242, 0.75);
+  border-color: rgba(161, 216, 242, 0.35);
+}
+
+/* ---------- photo-led recommended-place cards ---------- */
+
+:root[data-theme="dark"] .destination-cover {
+  min-height: 158px;
+  aspect-ratio: 16 / 10;
+  padding: 14px;
+  background: #0d141c;
+}
+
+:root[data-theme="dark"] .destination-cover::after {
+  display: none;
+}
+
+:root[data-theme="dark"] .destination-cover-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.6s cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+:root[data-theme="dark"] .destination-cover-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 13, 20, 0.04) 36%,
+    rgba(8, 13, 20, 0.74) 100%
+  );
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .destination-card {
+  overflow: hidden;
+  border: 1px solid rgba(148, 190, 216, 0.14);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(26, 37, 50, 0.86), rgba(18, 26, 36, 0.96));
+}
+
+:root[data-theme="dark"] .destination-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(161, 216, 242, 0.38);
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme="dark"] .destination-card:hover .destination-cover-photo {
+  transform: scale(1.055);
+}
+
+:root[data-theme="dark"] .destination-cover-category,
+:root[data-theme="dark"] .destination-cover-distance {
+  background: rgba(9, 15, 22, 0.55);
+  border-color: rgba(161, 216, 242, 0.3);
+  color: #e6f6ff;
+  backdrop-filter: blur(8px);
+}
+
+:root[data-theme="dark"] .destination-card-body h3,
+:root[data-theme="dark"] .destination-hero h1 {
+  font-family: "Songti SC", "Noto Serif SC", "SimSun", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+:root[data-theme="dark"] .destination-hero {
+  border-radius: 16px;
+  background-image:
+    linear-gradient(
+      100deg,
+      rgba(9, 14, 21, 0.95) 6%,
+      rgba(9, 14, 21, 0.78) 44%,
+      rgba(9, 14, 21, 0.35) 100%
+    ),
+    var(--hero-photo);
+  background-size: cover;
+  background-position: center;
+}
+
+:root[data-theme="dark"] .destination-hero::after {
+  display: none;
+}
+
+:root[data-theme="dark"] .destination-hero .eyebrow {
+  color: #bfe6fa;
+}
+
+/* ---------- zero-state counters ---------- */
+
+.space-stats strong.stat-none {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.space-stats button:has(.stat-none) small {
+  color: var(--accent);
+}

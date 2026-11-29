@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,6 +15,7 @@ import {
 import { getDestination } from "../api/destinations";
 import { DESTINATION_SAMPLES, type Destination } from "../data/destinations";
 import { findNearby, formatDistance } from "../data/distance";
+import { destinationCover } from "../data/covers";
 import { CATEGORY_GLYPH, DestinationCard, currentLanguage, pickText } from "../components/DestinationCard";
 import { useAuthStore } from "../store/authStore";
 
@@ -111,7 +112,14 @@ export function DestinationDetailPage() {
         {t("dest.back")}
       </Link>
 
-      <section className={`destination-hero category-${destination.category}`}>
+      <section
+        className={`destination-hero category-${destination.category}`}
+        style={
+          {
+            "--hero-photo": `url(${destinationCover(destination.id)})`,
+          } as CSSProperties
+        }
+      >
         <div className="destination-hero-copy">
           <p className="eyebrow">{t("dest.detailEyebrow")}</p>
           <h1>{pickText(destination.name, language)}</h1>

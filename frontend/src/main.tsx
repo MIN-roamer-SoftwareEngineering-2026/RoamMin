@@ -8,6 +8,9 @@ import "./account.css";
 import "./destination.css";
 import "./themes.css";
 import "./atlas.css";
+import "./atlas-app.css";
+import "./motion.css";
+import "./showcase.css";
 import { applyTheme, readTheme } from "./theme";
 
 applyTheme(readTheme());
