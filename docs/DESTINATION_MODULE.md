@@ -80,6 +80,8 @@ Deliberate trade-offs: card bodies use `:has()` to tint by category (supported b
 
 Evidence on `test/record1/destination/`: `08-list-guide-skin-1129-b451bac.png`, `09-detail-guide-skin-1129-b451bac.png`, `10-detail-dark-guide-skin-1129-b451bac.png`, `11-mobile-guide-skin-1129-b451bac.png` (390px) and `12-en-guide-skin-1129-b451bac.png`, all captured from commit `b451bac`.
 
+**Scope decision (2026-11-29): module-level only.** The rest of the app keeps its current sans-serif/card look, so the product deliberately shows two visual registers on release day. Pushing the serif stack and the larger radii to the whole app was considered and dropped: it needs a team-wide regression review that the deadline does not allow. If that happens later it is a separate issue touching only `index.css` (`:root` font stack, `.button` and card radii), and it does not require rolling back anything here.
+
 ## Not wired yet
 
 - Places API (`GET /destinations`, `GET /destinations/{id}`): swap the data source once the API fields are aligned with the sample structure.
