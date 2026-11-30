@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -21,11 +22,13 @@ public class SocialController {
     private final TripService trips;
     private final BuddyService buddies;
     private final UserService users;
+    private final TripPlaceService tripPlaces;
 
-    public SocialController(TripService trips, BuddyService buddies, UserService users) {
+    public SocialController(TripService trips, BuddyService buddies, UserService users, TripPlaceService tripPlaces) {
         this.trips = trips;
         this.buddies = buddies;
         this.users = users;
+        this.tripPlaces = tripPlaces;
     }
 
     @GetMapping("/users/{id}")
@@ -113,6 +116,32 @@ public class SocialController {
     @DeleteMapping("/buddy/{postId}")
     public ApiResponse<Void> deleteBuddyPost(Authentication auth, @PathVariable Long postId) {
         buddies.delete(userId(auth), postId);
+        return ApiResponse.success(null);
+    }
+
+    @GetMapping("/trips/{tripId}/places")
+    public ApiResponse<List<TripPlaceDtos.Day>> tripPlaces(Authentication auth, @PathVariable Long tripId) {
+        return ApiResponse.success(tripPlaces.list(userId(auth), tripId));
+    }
+
+    @PostMapping("/trips/{tripId}/places")
+    public ApiResponse<TripPlaceDtos.Place> createTripPlace(
+        Authentication auth, @PathVariable Long tripId, @Valid @RequestBody TripPlaceDtos.CreateRequest request
+    ) {
+        return ApiResponse.success(tripPlaces.create(userId(auth), tripId, request));
+    }
+
+    @PatchMapping("/trips/{tripId}/places/{id}")
+    public ApiResponse<TripPlaceDtos.Place> moveTripPlace(
+        Authentication auth, @PathVariable Long tripId, @PathVariable Long id,
+        @Valid @RequestBody TripPlaceDtos.MoveRequest request
+    ) {
+        return ApiResponse.success(tripPlaces.move(userId(auth), tripId, id, request));
+    }
+
+    @DeleteMapping("/trips/{tripId}/places/{id}")
+    public ApiResponse<Void> deleteTripPlace(Authentication auth, @PathVariable Long tripId, @PathVariable Long id) {
+        tripPlaces.delete(userId(auth), tripId, id);
         return ApiResponse.success(null);
     }
 
