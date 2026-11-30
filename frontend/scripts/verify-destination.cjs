@@ -31,6 +31,32 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
     }
   });
 
+  // Screenshot helper: walk the page so lazy cover photos decode, then return to
+  // the top and let the entrance animation finish before capturing.
+  // scrollHeight is re-read every step because lazy images change page height.
+  const settle = async () => {
+    await page.evaluate(async () => {
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      let y = 0;
+      while (y < document.body.scrollHeight) {
+        window.scrollTo(0, y);
+        await sleep(90);
+        y += 600;
+      }
+      await Promise.all(
+        Array.from(document.images)
+          .filter((img) => !img.complete)
+          .map(
+            (img) =>
+              new Promise((resolve) => {
+                img.onload = img.onerror = resolve;
+              }),
+          ),
+      );
+      window.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(800);
+  };
   try {
     // 1. List page: every sample rendered
     await page.goto(`${base}/destinations`, { waitUntil: "networkidle" });
@@ -46,15 +72,18 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
       "sample badge should show while the places API is unavailable",
     );
     await page.getByRole("button", { name: "浅色", exact: true }).click();
-    await page.waitForTimeout(160);
+    await settle();
     await page.screenshot({ path: path.join(output, "destinations-light.png"), fullPage: true });
 
     // 2. Keyword search
-    const search = page.getByRole("searchbox", { name: "搜索目的地" });
+    // Selector stays structural because the accessible name follows the
+    // "目的地 → 推荐地点" copy rename (#37 / #60).
+    const search = page.locator(".destination-search input");
     await search.fill("鼓山");
     await page.waitForTimeout(120);
     assert.equal(await cards.count(), 1, 'searching "鼓山" should leave 1 result');
     assert.match(await cards.first().innerText(), /鼓山/);
+    await settle();
     await page.screenshot({ path: path.join(output, "destinations-search.png"), fullPage: true });
 
     // 3. Category filter
@@ -80,19 +109,27 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
     // 4. Empty state
     await search.fill("不存在的关键字");
     await page.locator(".destination-empty").waitFor();
-    assert.match(await page.locator(".destination-empty").innerText(), /没有匹配的目的地/);
+    assert.match(await page.locator(".destination-empty").innerText(), /没有匹配的推荐地点/);
     await search.fill("");
     await page.getByRole("button", { name: "全部", exact: true }).click();
 
     // 5. Detail page
     await page.locator('a[href="/destinations/sanfang-qixiang"]').click();
     await page.waitForURL("**/destinations/sanfang-qixiang");
-    assert.equal(
-      await page.locator(".destination-facts > div").count(),
-      6,
-      "detail page should show 6 facts",
+    // #60 removed the coordinate row, so pin the fact labels instead of a total count.
+    const factLabels = await page.locator(".destination-facts dt").allInnerTexts();
+    for (const label of ["地址", "开放时间", "门票", "建议时长", "最佳季节"]) {
+      assert.ok(
+        factLabels.some((text) => text.includes(label)),
+        `detail page should show a ${label} fact, got ${factLabels.join(" / ")}`,
+      );
+    }
+    assert.ok(
+      factLabels.length >= 5,
+      `detail page should show at least 5 facts, got ${factLabels.length}`,
     );
     assert.equal(await page.locator(".destination-highlights li").count(), 3);
+    await settle();
     await page.screenshot({ path: path.join(output, "destination-detail.png"), fullPage: true });
 
     // 5b. Nearby recommendations: 3 cards, each carrying a straight-line distance
@@ -111,6 +148,7 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
       parsed.every((value, index) => index === 0 || value >= parsed[index - 1]),
       `nearby list should be sorted from close to far, got ${distances.join(" / ")}`,
     );
+    await settle();
     await page.screenshot({ path: path.join(output, "destination-nearby.png"), fullPage: true });
 
     // 5c. Signed-out visitors are sent to the login page instead of the create-trip form
@@ -122,16 +160,18 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
 
     // 6. Dark theme
     await page.getByRole("button", { name: "深色", exact: true }).click();
-    await page.waitForTimeout(160);
+    await page.waitForTimeout(700);
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    await settle();
     await page.screenshot({ path: path.join(output, "destination-detail-dark.png"), fullPage: true });
     await page.getByRole("button", { name: "浅色", exact: true }).click();
 
     // 7. English UI
     await page.goto(`${base}/destinations`, { waitUntil: "networkidle" });
     await page.locator(".language-switch button", { hasText: "EN" }).click();
-    await page.waitForTimeout(160);
-    assert.match(await page.locator(".destination-heading h1").innerText(), /Destinations from Fuzhou/);
+    await page.waitForTimeout(700);
+    assert.match(await page.locator(".destination-heading h1").innerText(), /Recommended places from Fuzhou/);
+    await settle();
     await page.screenshot({ path: path.join(output, "destinations-en.png"), fullPage: true });
     await page.locator(".language-switch button", { hasText: "中" }).click();
 
@@ -143,6 +183,7 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     assert.ok(overflow <= 1, `no horizontal overflow expected on mobile, actual ${overflow}px`);
+    await settle();
     await page.screenshot({ path: path.join(output, "destinations-mobile.png"), fullPage: true });
 
     assert.deepEqual(errors, [], "no uncaught errors expected on the page");
