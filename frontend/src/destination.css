@@ -721,6 +721,25 @@
   margin-top: 26px;
 }
 
+/* The create-trip CTA and the guide link (#66) sit side by side, so both take the
+   same pill shape instead of mixing a pill with a square bordered button. */
+.destination-action-pair .button {
+  min-height: 48px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.destination-action-pair .button-secondary {
+  border-color: color-mix(in srgb, var(--dest-hair) 90%, transparent);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  color: var(--text);
+}
+
+.destination-action-pair .button-secondary:hover:not(:disabled) {
+  border-color: var(--hover-border);
+  background: var(--surface);
+}
+
 .destination-detail-actions .button-primary {
   min-height: 48px;
   padding: 0 24px;
