@@ -5,6 +5,7 @@ import type {
   PublicProfile,
   Trip,
   TripMember,
+  TripPlaceDay,
 } from "../types";
 
 export const socialApi = {
@@ -23,6 +24,11 @@ export const socialApi = {
   tripMembers: (id: number) =>
     unwrap<TripMember[]>(
       http.get<ApiResponse<TripMember[]>>(`/trips/${id}/members`),
+    ),
+  // Read-only on purpose: the plan editor (#63) owns the create / move / delete calls.
+  tripPlaces: (id: number) =>
+    unwrap<TripPlaceDay[]>(
+      http.get<ApiResponse<TripPlaceDay[]>>(`/trips/${id}/places`),
     ),
   inviteMember: (id: number, username: string) =>
     unwrap<Trip>(
