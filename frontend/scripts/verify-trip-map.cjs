@@ -159,6 +159,16 @@ const TWO_DAY = [
     );
     assert.notEqual(strokes[0], strokes[1], "each day gets its own colour");
     assert.equal(await page.locator(".trip-route-day").count(), 2, "two day groups in the route list");
+    assert.match(
+      await page.locator(".trip-route-day-head").first().innerText(),
+      /3 站[\s\S]*直线约 \d+(\.\d+)? 公里/,
+      "each day reports its stop count and straight-line length",
+    );
+    assert.equal(
+      await page.locator(".trip-route-day-km").count(),
+      2,
+      "both days with two or more located stops show a distance",
+    );
     await page.screenshot({ path: path.join(output, "02-two-day-routes.png"), fullPage: true });
 
     // 5. The light theme keeps the same routes and does not wash the pins out.

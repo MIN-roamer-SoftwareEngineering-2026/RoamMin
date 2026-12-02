@@ -14,6 +14,7 @@ import { tripDayColor } from "../components/trip-map-palette";
 import type { TripMapDay, TripMapPoint } from "../components/TripMap";
 import { UserAvatar } from "../components/UserAvatar";
 import { DESTINATION_SAMPLES } from "../data/destinations";
+import { distanceKm, formatDistance } from "../data/distance";
 import { useAuthStore } from "../store/authStore";
 import type { Trip, TripMember, TripPlaceDay } from "../types";
 import TripExpensePanel from "./TripExpensePanel";
@@ -243,6 +244,8 @@ interface RouteRow {
 interface RouteDay {
   dayIndex: number;
   rows: RouteRow[];
+  /** Straight-line total for the day, null when fewer than two stops have coordinates. */
+  km: number | null;
 }
 
 /**
@@ -279,7 +282,15 @@ function TripPlacesPanel({
               coords: sample ? sample.coords : null,
             };
           });
-        return { dayIndex: day.dayIndex, rows };
+        const located = rows.filter((row) => row.coords !== null);
+        let km: number | null = null;
+        if (located.length > 1) {
+          km = 0;
+          for (let index = 1; index < located.length; index += 1) {
+            km += distanceKm(located[index - 1].coords!, located[index].coords!);
+          }
+        }
+        return { dayIndex: day.dayIndex, rows, km };
       })
       .filter((day) => day.rows.length > 0)
       .sort((a, b) => a.dayIndex - b.dayIndex);
@@ -354,6 +365,11 @@ function TripPlacesPanel({
                 />
                 <strong>{t("tripDayLabel", { n: day.dayIndex + 1 })}</strong>
                 <small>{t("tripDayCount", { count: day.rows.length })}</small>
+                {day.km === null ? null : (
+                  <small className="trip-route-day-km">
+                    {t("tripDayDistance", { km: formatDistance(day.km) })}
+                  </small>
+                )}
               </p>
               <ul className="trip-route-stops">
                 {day.rows.map((row) => (

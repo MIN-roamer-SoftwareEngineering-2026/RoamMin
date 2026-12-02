@@ -32,6 +32,7 @@ stop at a guessed position.
 | Routes | One `L.polyline` per day, drawn in `sortOrder`; a day with a single stop draws no line |
 | Colours | Five mid-tone colours, reused from day 5 onwards (`trip-map-palette.ts`) |
 | Selection | Marker click opens its tooltip and highlights the matching row; row click highlights the marker and pans to it if it is off screen |
+| Day summary | Each day head shows its stop count and the straight-line total (`haversine`, same helper as the nearby block), omitted when fewer than two stops have coordinates |
 | Viewport | `fitBounds` over every stop with 40px padding, capped at zoom 14; a single stop centres at zoom 14 |
 | Empty trip | The old dashed placeholder stays, no map instance is created |
 | Places request fails | The rest of the page still renders; the plan area shows the placeholder with a load-failure hint |

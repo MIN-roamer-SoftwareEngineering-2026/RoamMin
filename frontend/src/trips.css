@@ -300,6 +300,10 @@
 .trip-map-tooltip::before {
   border-top-color: var(--surface);
 }
+.trip-map-marker {
+  display: grid;
+  place-items: center;
+}
 .trip-map-pin {
   display: grid;
   width: 26px;
@@ -355,6 +359,10 @@
 .trip-route-day-head small {
   color: var(--text-secondary);
   font-weight: 500;
+}
+.trip-route-day-km {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 .trip-route-swatch {
   width: 10px;
@@ -471,6 +479,11 @@
   }
   .trip-map {
     height: 260px;
+  }
+  .trip-map-pin {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
   }
   .trip-list-actions {
     justify-items: start;
