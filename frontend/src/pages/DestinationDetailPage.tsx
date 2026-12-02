@@ -18,6 +18,7 @@ import { findNearby, formatDistance } from "../data/distance";
 import { destinationCover } from "../data/covers";
 import { CATEGORY_GLYPH, DestinationCard, currentLanguage, pickText } from "../components/DestinationCard";
 import { useAuthStore } from "../store/authStore";
+import { DestinationWeather } from "../components/DestinationWeather";
 
 export function DestinationDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -156,6 +157,14 @@ export function DestinationDetailPage() {
           </div>
         ))}
       </dl>
+
+      {Number.isFinite(destination.coords.lat) && Number.isFinite(destination.coords.lng) && (
+        <DestinationWeather
+          key={`${destination.coords.lat},${destination.coords.lng}`}
+          lat={destination.coords.lat}
+          lng={destination.coords.lng}
+        />
+      )}
 
       <section className="destination-highlights">
         <h2>
