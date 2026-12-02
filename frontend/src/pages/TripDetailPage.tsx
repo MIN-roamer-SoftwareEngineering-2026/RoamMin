@@ -320,9 +320,31 @@ function TripPlacesPanel({
 
   if (routeDays.length === 0) {
     return (
-      <div className="trip-places-placeholder">
-        <MapPin size={32} weight="duotone" aria-hidden="true" />
-        <p>{failed ? t("tripPlacesLoadFailed") : t("tripPlacesPlaceholder")}</p>
+      <div className="trip-places-layout">
+        <div className="trip-map-shell trip-map-shell-empty">
+          <Suspense
+            fallback={
+              <div className="trip-map trip-map-pending" role="status">
+                {t("tripMapLoading")}
+              </div>
+            }
+          >
+            <TripMap
+              days={[]}
+              selectedPlaceId={null}
+              onSelect={() => undefined}
+              label={t("tripMapLabel")}
+            />
+          </Suspense>
+          <div className="trip-places-overlay">
+            <MapPin size={28} weight="duotone" aria-hidden="true" />
+            <p>{failed ? t("tripPlacesLoadFailed") : t("tripPlacesPlaceholder")}</p>
+          </div>
+        </div>
+        <div className="trip-route-panel">
+          <p className="trip-route-heading">{t("tripRouteHeading")}</p>
+          <p className="trip-map-hint">{t("tripMapHint")}</p>
+        </div>
       </div>
     );
   }

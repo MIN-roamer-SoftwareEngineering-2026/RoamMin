@@ -494,3 +494,31 @@
     padding: 18px;
   }
 }
+
+/* Empty plan: keep the map visible so the page still reads as "a map", with
+   the explanation floating on top instead of replacing the canvas. */
+.trip-map-shell-empty .trip-map {
+  opacity: 0.6;
+}
+
+.trip-places-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-secondary);
+  background: rgba(9, 15, 22, 0.55);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.trip-places-overlay p {
+  max-width: 340px;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
