@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowLeft,
   CalendarBlank,
@@ -10,15 +10,31 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
+import { tripDayColor } from "../components/trip-map-palette";
+import type { TripMapDay, TripMapPoint } from "../components/TripMap";
 import { UserAvatar } from "../components/UserAvatar";
+import { DESTINATION_SAMPLES } from "../data/destinations";
+import { distanceKm, formatDistance } from "../data/distance";
 import { useAuthStore } from "../store/authStore";
-import type { Trip, TripMember } from "../types";
+import type { Trip, TripMember, TripPlaceDay } from "../types";
 import TripExpensePanel from "./TripExpensePanel";
 import "../trips.css";
 
+// Leaflet is ~140 kB; only the trip detail page needs it, so it loads on demand
+// instead of riding along in the main bundle.
+const TripMap = lazy(() =>
+  import("../components/TripMap").then((module) => ({ default: module.TripMap })),
+);
+
 type DetailState =
   | { status: "loading" | "unavailable" | "error" }
-  | { status: "ready"; trip: Trip; members: TripMember[] };
+  | {
+      status: "ready";
+      trip: Trip;
+      members: TripMember[];
+      places: TripPlaceDay[];
+      placesFailed: boolean;
+    };
 
 export function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,12 +60,22 @@ function TripDetail({ tripId }: { tripId: number | null }) {
     let active = true;
     setState({ status: "loading" });
     // Read by URL ID, not navigation state, so deep links and reloads work.
+    // The places call is optional: if it fails the page still renders, with an
+    // empty plan and a note, instead of failing the whole detail view.
     void Promise.all([
       socialApi.tripDetail(tripId),
       socialApi.tripMembers(tripId),
+      socialApi.tripPlaces(tripId).catch(() => null),
     ])
-      .then(([trip, members]) => {
-        if (active) setState({ status: "ready", trip, members });
+      .then(([trip, members, places]) => {
+        if (active)
+          setState({
+            status: "ready",
+            trip,
+            members,
+            places: places ?? [],
+            placesFailed: places === null,
+          });
       })
       .catch((reason: unknown) => {
         if (!active) return;
@@ -149,17 +175,15 @@ function TripDetail({ tripId }: { tripId: number | null }) {
 
       <div className="trip-detail-grid">
         <section
-          className="trip-detail-card"
+          className="trip-detail-card trip-detail-places"
           aria-labelledby="trip-places-heading"
         >
           <h2 id="trip-places-heading">
             <MapTrifold size={22} aria-hidden="true" />
             {t("tripPlaces")}
+            <TripPlaceCount days={state.places} />
           </h2>
-          <div className="trip-places-placeholder">
-            <MapPin size={32} weight="duotone" aria-hidden="true" />
-            <p>{t("tripPlacesPlaceholder")}</p>
-          </div>
+          <TripPlacesPanel days={state.places} failed={state.placesFailed} />
         </section>
         <section
           className="trip-detail-card"
@@ -199,5 +223,185 @@ function TripDetail({ tripId }: { tripId: number | null }) {
         </section>
       </div>
     </main>
+  );
+}
+
+function TripPlaceCount({ days }: { days: TripPlaceDay[] }) {
+  const { t } = useTranslation();
+  const count = days.reduce((total, day) => total + day.places.length, 0);
+  if (count === 0) return null;
+  return <span className="trip-count">{t("tripPlaceCount", { count })}</span>;
+}
+
+interface RouteRow {
+  placeId: number;
+  order: number;
+  name: string;
+  district: string | null;
+  coords: { lat: number; lng: number } | null;
+}
+
+interface RouteDay {
+  dayIndex: number;
+  rows: RouteRow[];
+  /** Straight-line total for the day, null when fewer than two stops have coordinates. */
+  km: number | null;
+}
+
+/**
+ * Read-only route panel: the day list and the map share one selection, so a
+ * marker click highlights its row and a row click pans to its marker.
+ * Coordinates are resolved from the Fuzhou sample data, because the places API
+ * stores a `destinationId` only; a stop we have no coordinates for is listed
+ * without a marker rather than placed at a guessed position.
+ */
+function TripPlacesPanel({
+  days,
+  failed,
+}: {
+  days: TripPlaceDay[];
+  failed: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage === "en" ? "en" : "zh";
+  const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
+
+  const routeDays = useMemo<RouteDay[]>(() => {
+    const samples = new Map(DESTINATION_SAMPLES.map((item) => [item.id, item]));
+    return days
+      .map((day) => {
+        const rows = [...day.places]
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+          .map((place, index): RouteRow => {
+            const sample = samples.get(place.destinationId);
+            return {
+              placeId: place.id,
+              order: index + 1,
+              name: sample ? sample.name[language] : place.destinationId,
+              district: sample ? sample.district[language] : null,
+              coords: sample ? sample.coords : null,
+            };
+          });
+        const located = rows.filter((row) => row.coords !== null);
+        let km: number | null = null;
+        if (located.length > 1) {
+          km = 0;
+          for (let index = 1; index < located.length; index += 1) {
+            km += distanceKm(located[index - 1].coords!, located[index].coords!);
+          }
+        }
+        return { dayIndex: day.dayIndex, rows, km };
+      })
+      .filter((day) => day.rows.length > 0)
+      .sort((a, b) => a.dayIndex - b.dayIndex);
+  }, [days, language]);
+
+  const mapDays = useMemo<TripMapDay[]>(
+    () =>
+      routeDays
+        .map((day) => {
+          const points: TripMapPoint[] = [];
+          for (const row of day.rows) {
+            if (!row.coords) continue;
+            points.push({
+              placeId: row.placeId,
+              dayIndex: day.dayIndex,
+              order: row.order,
+              label: row.name,
+              lat: row.coords.lat,
+              lng: row.coords.lng,
+            });
+          }
+          return { dayIndex: day.dayIndex, points };
+        })
+        .filter((day) => day.points.length > 0),
+    [routeDays],
+  );
+
+  if (routeDays.length === 0) {
+    return (
+      <div className="trip-places-placeholder">
+        <MapPin size={32} weight="duotone" aria-hidden="true" />
+        <p>{failed ? t("tripPlacesLoadFailed") : t("tripPlacesPlaceholder")}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="trip-places-layout">
+      {mapDays.length > 0 ? (
+        <div className="trip-map-shell">
+          <Suspense
+            fallback={
+              <div className="trip-map trip-map-pending" role="status">
+                {t("tripMapLoading")}
+              </div>
+            }
+          >
+            <TripMap
+              days={mapDays}
+              selectedPlaceId={selectedPlaceId}
+              onSelect={setSelectedPlaceId}
+              label={t("tripMapLabel")}
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <div className="trip-places-placeholder">
+          <MapPin size={32} weight="duotone" aria-hidden="true" />
+          <p>{t("tripPlacesNoCoords")}</p>
+        </div>
+      )}
+      <div className="trip-route-panel">
+        <p className="trip-route-heading">{t("tripRouteHeading")}</p>
+        <ul className="trip-route">
+          {routeDays.map((day) => (
+            <li key={day.dayIndex} className="trip-route-day">
+              <p className="trip-route-day-head">
+                <span
+                  className="trip-route-swatch"
+                  style={{ "--pin-color": tripDayColor(day.dayIndex) } as CSSProperties}
+                  aria-hidden="true"
+                />
+                <strong>{t("tripDayLabel", { n: day.dayIndex + 1 })}</strong>
+                <small>{t("tripDayCount", { count: day.rows.length })}</small>
+                {day.km === null ? null : (
+                  <small className="trip-route-day-km">
+                    {t("tripDayDistance", { km: formatDistance(day.km) })}
+                  </small>
+                )}
+              </p>
+              <ul className="trip-route-stops">
+                {day.rows.map((row) => (
+                  <li key={row.placeId}>
+                    <button
+                      type="button"
+                      className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
+                      aria-pressed={row.placeId === selectedPlaceId}
+                      onClick={() => setSelectedPlaceId(row.placeId)}
+                    >
+                      <span
+                        className="trip-route-number"
+                        style={{ "--pin-color": tripDayColor(day.dayIndex) } as CSSProperties}
+                      >
+                        {row.order}
+                      </span>
+                      <span className="trip-route-text">
+                        <strong>{row.name}</strong>
+                        {row.district ? <small>{row.district}</small> : null}
+                      </span>
+                      {row.coords ? null : (
+                        <span className="trip-route-flag">{t("tripPlaceNoCoords")}</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <p className="trip-map-hint">{t("tripMapHint")}</p>
+      </div>
+    </div>
   );
 }

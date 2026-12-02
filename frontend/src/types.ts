@@ -54,6 +54,20 @@ export interface TripMember {
   joinedAt: string | null;
 }
 
+/** A stop stored on a trip: it references a destination by ID, not by coordinates. */
+export interface TripPlace {
+  id: number;
+  destinationId: string;
+  dayIndex: number;
+  sortOrder: number;
+}
+
+/** `GET /trips/{id}/places` groups the stops by day. */
+export interface TripPlaceDay {
+  dayIndex: number;
+  places: TripPlace[];
+}
+
 export interface BuddyPost {
   id: number;
   authorId: number;
