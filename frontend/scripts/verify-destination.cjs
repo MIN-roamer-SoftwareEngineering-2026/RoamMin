@@ -170,7 +170,20 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
     await page.goto(`${base}/destinations`, { waitUntil: "networkidle" });
     await page.locator(".language-switch button", { hasText: "EN" }).click();
     await page.waitForTimeout(700);
-    assert.match(await page.locator(".destination-heading h1").innerText(), /Recommended places from Fuzhou/);
+    // The English title is product copy and was rewritten once already (#67), so
+    // assert the language rather than the wording: no CJK in title or card names.
+    const enHeading = await page.locator(".destination-heading h1").innerText();
+    assert.doesNotMatch(
+      enHeading,
+      /[\u4e00-\u9fff]/,
+      `English UI should not show a Chinese page title, got ${enHeading}`,
+    );
+    const enCardTitle = await page.locator(".destination-card-body h3").first().innerText();
+    assert.doesNotMatch(
+      enCardTitle,
+      /[\u4e00-\u9fff]/,
+      `English UI should not show a Chinese card title, got ${enCardTitle}`,
+    );
     await settle();
     await page.screenshot({ path: path.join(output, "destinations-en.png"), fullPage: true });
     await page.locator(".language-switch button", { hasText: "中" }).click();

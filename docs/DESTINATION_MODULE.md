@@ -70,6 +70,8 @@ Distance metric: **haversine great-circle distance** between the coordinates alr
 
 Result on 2026-11-29 (after `main` @ `ff0054d`, which landed the atlas skin, photo covers and the 推荐地点 rename): lint 0/0, build 4715 modules / 505.89 kB JS / 120.43 kB CSS, both scripts green — 11 destination assertions, 4 hand-off assertions. The rename had left three stale assertions (`搜索目的地`, `没有匹配的目的地`, `Destinations from Fuzhou`) and one stale fact count (`6`, now 5 after #60 dropped coordinates); all four were re-pinned to structure/labels rather than copy, so the next rename cannot break them.
 
+Result on 2026-12-01 (after `main` @ `217127e`, i.e. once #70 was merged and #66 / #67 landed on top): lint 0/0, build 4715 modules / 506.20 kB JS / 121.12 kB CSS, both scripts green. Two follow-ups were needed: #67 rewrote the English headline, so the English check now asserts the *absence of CJK* in the title and first card instead of matching a fixed string; #66 put a second CTA (the Xiaohongshu guide link) next to the create-trip button, so `.destination-action-pair .button` now gives both the same pill shape and height.
+
 ## Visual layer (2026-11-29)
 
 The module uses its own skin, deliberately different from the generic card grid every team started from: serif display type (`--dest-serif`), a paper-toned palette, 22–26px radii, pastel card bodies keyed by category, a photo-led hero on the detail page, the fact row as one continuous ticket strip, and pill controls including a black active filter. The reference point is the public itinerary planner at pitravel.cn/plan (large serif headline, floating filter card, pastel photo cards, photo hero) — the layout idea is borrowed, none of its assets, copy or code.
