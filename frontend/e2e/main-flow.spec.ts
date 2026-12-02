@@ -89,8 +89,16 @@ test("owner creates a Fuzhou trip, invites B, B sees the joined trip", async (
       .first();
     await expect(existingRow).toBeVisible({ timeout: 20_000 });
     const existingButton = existingRow.getByRole("button");
-    await expect(existingButton).toBeDisabled();
-    await expect(existingButton).toHaveText(/已加入|Joined/);
+    await expect(existingButton).toHaveText(/已是成员|Already a member/);
+    await existingButton.click();
+    const duplicateNotice = owner.page.getByRole("dialog");
+    await expect(duplicateNotice).toContainText(/已是成员|Already a member/);
+    await expect(duplicateNotice).toContainText(
+      /已经是行程成员|already a member of this trip/,
+    );
+    await duplicateNotice
+      .getByRole("button", { name: /知道了|Got it/ })
+      .click();
     await expect(
       owner.page.locator(`${sel.invite.memberList} li`, {
         hasText: `@${env.member.username}`,

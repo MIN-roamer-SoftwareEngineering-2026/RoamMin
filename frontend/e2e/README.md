@@ -41,10 +41,13 @@ npm run e2e:smoke
 # 2) 主流程（自动先跑 setup：两个账号各登录一次并保存登录态）
 npm run e2e:main
 
-# 3) 看 HTML 报告
+# 3) 地图规划与权限（自动注册临时账号，不依赖双账号 .env 配置）
+npx playwright test --project=map
+
+# 4) 看 HTML 报告
 npm run e2e:report
 
-# 4) 一键重拍 8 步截图（前端 + 后端都在跑）
+# 5) 一键重拍 8 步主流程截图（前端 + 后端都在跑）
 npm run e2e:record
 ```
 
@@ -68,6 +71,7 @@ npm run e2e:record -- --out test/record-preview
 | `smoke` | `smoke.spec.ts` | 登录页能渲染，证明测试环境可用 |
 | `setup` | `auth.setup.ts` | 两个账号各登录一次，保存 storageState + JWT |
 | `main` | `main-flow.spec.ts` | 主流程用例，依赖 setup |
+| `map` | `trip-map.spec.ts` | API 造数、地图路线、空行程和非成员权限 |
 
 ## 产物在哪
 
