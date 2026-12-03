@@ -1,6 +1,6 @@
 # AI Travel Assistant
 
-Sign in and select **AI Assistant** in the MIN-roamer navigation. Itinerary generation creates a reviewable daily draft. Travel chat keeps the conversation in page memory and sends the latest four completed exchanges with each follow-up. Switching between the two panels preserves their state. Clearing chat, leaving the route, refreshing, or signing out clears the chat. The backend processes each request independently and stores no AI drafts or messages in H2.
+Sign in and select **AI Assistant** in the MIN-roamer navigation. Itinerary generation creates a reviewable daily draft. Travel chat keeps the conversation in page memory and sends the latest four completed exchanges with each follow-up. Switching between the two panels preserves their state. Clearing chat, leaving the route, refreshing, or signing out clears the chat. The backend stores no AI drafts or messages in the database.
 
 ## Configure Qwen
 
@@ -17,6 +17,13 @@ Start the frontend and backend as described in the [project README](../README.md
 Match the endpoint and key region. Check your workspace's model access and supported output modes. [Alibaba Cloud Chat Completions](https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions) · [Qwen structured output](https://www.alibabacloud.com/help/en/model-studio/qwen-structured-output) · [Qwen Plus workspace example](https://www.alibabacloud.com/help/en/model-studio/model-calling-in-sub-workspace)
 
 Only the backend sends the provider credential. Keep it out of files tracked by Git and all `VITE_*` settings. The request sends the itinerary form details or travel conversation text to Model Studio. Omit sensitive information such as passport numbers and booking references. Basic app functionality can run with AI settings empty. The AI endpoints then return HTTP 503.
+
+### Production runbook
+
+1. Set `DASHSCOPE_API_KEY`, `QWEN_ENDPOINT`, `QWEN_MODEL`, `QWEN_TIMEOUT` and `JWT_SECRET` in the backend service environment. With systemd, use a root-owned `EnvironmentFile` with mode `0600`. Keep the existing JWT signing secret stable across ordinary restarts.
+2. Serve the frontend and `/api/v1` on the same HTTPS origin. Allow at least 65 seconds for the reverse proxy to receive an AI response. Keep the backend listener reachable only by the proxy.
+3. After restarting the backend, use a demo account on the public site. Generate a one-day itinerary, ask a travel question and ask one follow-up. Verify the existing saved trips are unchanged. Record the tested build and response times without including credentials.
+4. Verify the missing-key case in a separate instance or locally. Both AI actions must show a localized unavailable message. Capture the fixture browser run as a fallback for the defence, and label it as a fixture run in the summary.
 
 ### Run a live check locally
 
@@ -118,14 +125,14 @@ The message is required and limited to 1,200 characters. History is optional and
 | 401 | Missing or invalid authentication. |
 | 413 | Request exceeds 96 KiB. |
 | 415 | Unsupported request content type. Use `application/json`. |
-| 429 | Local AI rate/concurrency limit or upstream provider quota. |
+| 429 | AI chat session limit, local rate/concurrency limit, or provider quota. |
 | 502 | Provider error, incomplete completion, or invalid model output. |
-| 503 | Missing or invalid backend provider configuration. |
+| 503 | Missing or invalid backend provider configuration, or provider unavailable after retry. |
 | 504 | Provider timeout. |
 
-The Java HTTP client enforces a five-second connection timeout and a configurable total deadline that covers reading the response body. It rejects redirects and aborts upstream responses that exceed 256 KiB, including responses without a declared length. Provider error bodies and credentials are omitted from client-facing errors. Explicit refusals, incomplete completions, and invalid output return 502. The frontend uses a 65-second timeout for these two calls. Retry is a user action after a failure, which makes a new request and uses quota.
+The Java HTTP client enforces a five-second connection timeout and a configurable total deadline that covers both attempts and the response body. An explicit provider HTTP 502 or 503 can trigger one automatic retry within that same deadline. Timeouts, quota errors, and invalid completions require a new user action. The client rejects redirects and aborts upstream responses that exceed 256 KiB, including responses without a declared length. Provider error bodies and credentials are omitted from client-facing errors. The frontend uses a 65-second timeout for these two calls.
 
-For each backend process, both endpoints share fixed 60-second windows with up to six accepted calls per account and 30 calls total, and at most four simultaneous provider calls. A validated call admitted by the limiter counts even if its provider call fails. Counters live in memory, reset on process restart, and are independent per running backend instance. Window boundaries allow short bursts. Treat these limits as Alpha safeguards and use the provider's account controls for spending limits.
+For each backend process, both endpoints share fixed 60-second windows with up to six accepted calls per account and 30 calls total, and at most four simultaneous provider calls. Chat also allows up to 20 accepted messages per sign-in session. Refreshing or clearing the conversation does not renew this limit. Each validated call admitted by the limiter counts once, including on provider failure or an automatic retry. Counters live in memory, reset on process restart, and are independent per backend instance. Use the provider's account controls for spending limits.
 
 ## Run checks
 
@@ -133,5 +140,6 @@ For each backend process, both endpoints share fixed 60-second windows with up t
 - Frontend from `frontend/`: `npm ci`, `npm run build`, and `npm run lint`.
 - Browser from `frontend/`: Start both servers with an isolated H2 database, such as `SPRING_DATASOURCE_URL=jdbc:h2:mem:aiqa;DB_CLOSE_DELAY=-1`, and use a dedicated `APP_AVATAR_DIRECTORY` if also running the user-module regression. Run `node --test scripts/verify-ai-assistant.cjs` with Playwright and Chromium available. The script registers a temporary account and intercepts AI requests. It accepts `PLAYWRIGHT_MODULE`, `QA_BROWSER`, `QA_BASE_URL`, and `QA_OUTPUT` using the same conventions as the [user-module browser regression](USER_MODULE.md#验证).
 - Local HTTPS fixture from the repository root. After building the backend JAR and installing frontend dependencies, run `bash scripts/verify-ai-https.sh` with Bash, Node.js, Python 3, the JDK, OpenSSL, curl, and Playwright/Chromium. Ports 5173, 8080 and 8447 must be free. The script generates a temporary certificate and test credentials, starts the real app with in-memory H2, runs the complete browser flow against the loopback provider, and then runs both browser regressions. It shuts down its three processes and keeps screenshots under `frontend/artifacts/ai-phase2/` by default. `QA_OUTPUT` can override that directory. All provider results from this command are fixtures.
+- For a defence recording, install Playwright's FFmpeg and set `QA_RECORD_VIDEO=1` when running the fixture. The HTTPS test saves `roammin-beta-ai-demo.webm` with captions that identify the fixture.
 
 The [second-phase verification report](AI_PHASE2_REVIEW.md) records the tested revision, reproducible findings, and the status of live verification.

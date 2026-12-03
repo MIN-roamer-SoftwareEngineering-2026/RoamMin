@@ -43,6 +43,8 @@ export const aiTranslations = {
     aiErrorInput: "Check your input and try again.",
     aiErrorQuota:
       "The AI request limit was reached. Wait a minute before trying again.",
+    aiErrorSessionLimit:
+      "You’ve reached the chat limit for this sign-in session. Sign out and sign back in to continue.",
     aiErrorOutput:
       "The AI service could not provide a usable response. Try again in a moment.",
     aiErrorUnavailable: "The AI service is unavailable. Try again later.",
@@ -89,6 +91,7 @@ export const aiTranslations = {
     aiRetry: "重试",
     aiErrorInput: "请检查输入后重试。",
     aiErrorQuota: "已达到 AI 请求频率上限。请等待一分钟后重试。",
+    aiErrorSessionLimit: "本次登录的 AI 问答次数已用完。请退出后重新登录。",
     aiErrorOutput: "AI 服务暂未返回可用内容，请稍后重试。",
     aiErrorUnavailable: "AI 服务暂不可用，请稍后重试。",
     aiErrorTimeout: "AI 服务响应超时，请重试。",

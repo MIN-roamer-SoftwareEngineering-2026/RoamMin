@@ -83,6 +83,17 @@ class AiEndpointsTest {
         verifyNoInteractions(client);
     }
 
+    @Test
+    void anExistingSignedTokenWithoutASessionIdCanStillChat() throws Exception {
+        String token = Jwts.builder().subject("99")
+            .expiration(Date.from(Instant.now().plusSeconds(300)))
+            .signWith(Keys.hmacShaKeyFor(new byte[32])).compact();
+        when(client.complete(anyList(), eq(false), anyInt())).thenReturn("Try a local museum.");
+        mvc.perform(post(CHAT).header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(QUESTION))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.reply").value("Try a local museum."));
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {10, 14})
     void forwardsDaysAsJsonInteger(int dayCount) throws Exception {

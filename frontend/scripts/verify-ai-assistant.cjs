@@ -359,6 +359,23 @@ test("AI assistant browser regression", async (t) => {
     },
   );
 
+  await t.test("keeps chat disabled after the server reaches the sign-in limit", async (caseTest) => {
+    const page = await open(caseTest);
+    await page.getByRole("button", { name: "Travel chat", exact: true }).click();
+    await page.route("**/api/v1/ai/chat", (route) => route.fulfill({
+      status: 429,
+      json: { code: 429, message: "AI chat session message limit reached.", data: null },
+    }));
+    const question = page.getByLabel("Travel question", { exact: true });
+    await question.fill("Where can I go for a short walk?");
+    await page.getByRole("button", { name: "Send question", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "Sign out and sign back in" }).waitFor();
+    await page.getByRole("button", { name: "Clear chat", exact: true }).click();
+    assert.equal(await question.isDisabled(), true);
+    await page.getByRole("button", { name: "中", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "请退出后重新登录" }).waitFor();
+  });
+
   await t.test(
     "supports dark theme, Chinese copy and a 320px viewport",
     async (caseTest) => {
