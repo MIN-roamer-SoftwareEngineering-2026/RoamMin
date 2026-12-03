@@ -290,6 +290,14 @@ function TripPlacesPanel({
   const [destinationId, setDestinationId] = useState(DESTINATION_SAMPLES[0].id);
   const [addDayIndex, setAddDayIndex] = useState(0);
   const { days, failed, busy } = places;
+  const canEditMap = editable && !busy && !failed;
+  const occupiedDestinationIds = useMemo(
+    () =>
+      new Set(
+        days.flatMap((day) => day.places.map((place) => place.destinationId)),
+      ),
+    [days],
+  );
   const tripDays =
     trip.startDate && trip.endDate
       ? Math.floor(
@@ -316,7 +324,7 @@ function TripPlacesPanel({
 
   async function addOnMap(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !editable) return;
+    if (busy || !editable || occupiedDestinationIds.has(destinationId)) return;
     setMoveError(false);
     if (!(await places.add(destinationId, addDayIndex))) setMoveError(true);
   }
@@ -368,7 +376,10 @@ function TripPlacesPanel({
             ))}
           </select>
         </label>
-        <button type="submit" disabled={busy}>
+        <button
+          type="submit"
+          disabled={busy || occupiedDestinationIds.has(destinationId)}
+        >
           {t("tripMapAdd")}
         </button>
         <button
@@ -378,9 +389,12 @@ function TripPlacesPanel({
         >
           {t("tripMapRemove")}
         </button>
-        <span className="trip-map-candidate-hint">
-          {t("tripMapCandidateHint")}
-        </span>
+        {canEditMap &&
+          occupiedDestinationIds.size < DESTINATION_SAMPLES.length && (
+            <span className="trip-map-candidate-hint">
+              {t("tripMapCandidateHint")}
+            </span>
+          )}
       </form>
     ) : null;
 
@@ -466,13 +480,15 @@ function TripPlacesPanel({
 
   const mapCandidates = useMemo<TripMapCandidate[]>(
     () =>
-      DESTINATION_SAMPLES.map((sample) => ({
+      DESTINATION_SAMPLES.filter(
+        (sample) => !occupiedDestinationIds.has(sample.id),
+      ).map((sample) => ({
         destinationId: sample.id,
         label: sample.name[language],
         lat: sample.coords.lat,
         lng: sample.coords.lng,
       })),
-    [language],
+    [language, occupiedDestinationIds],
   );
 
   if (routeDays.length === 0) {
@@ -488,13 +504,13 @@ function TripPlacesPanel({
           >
             <TripMap
               days={[]}
-              candidates={editable && !failed ? mapCandidates : []}
+              candidates={canEditMap ? mapCandidates : []}
               selectedPlaceId={null}
               onSelect={() => undefined}
               onAddCandidate={(destinationId) =>
                 void addCandidateOnMap(destinationId)
               }
-              editable={false}
+              editable={editable}
               label={t("tripMapLabel")}
             />
           </Suspense>
@@ -533,13 +549,13 @@ function TripPlacesPanel({
           >
             <TripMap
               days={mapDays}
-              candidates={editable && !failed ? mapCandidates : []}
+              candidates={canEditMap ? mapCandidates : []}
               selectedPlaceId={selectedPlaceId}
               onSelect={onSelect}
               onAddCandidate={(destinationId) =>
                 void addCandidateOnMap(destinationId)
               }
-              editable={editable && !busy && !failed}
+              editable={editable}
               onDropDay={(placeId, dayIndex) =>
                 void moveToDay(placeId, dayIndex)
               }

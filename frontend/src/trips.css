@@ -666,6 +666,22 @@
     height: 22px;
     font-size: 10px;
   }
+  .trip-map-controls {
+    position: static;
+    margin-top: 8px;
+  }
+  .trip-map-shell {
+    display: grid;
+  }
+  .trip-map-shell .trip-map-controls {
+    grid-row: 2;
+  }
+  .trip-map-shell .trip-map-error {
+    position: static;
+    grid-row: 3;
+    max-width: none;
+    margin: 8px 0 0;
+  }
   .trip-list-actions {
     justify-items: start;
   }
