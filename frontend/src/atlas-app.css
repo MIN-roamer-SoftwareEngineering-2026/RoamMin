@@ -162,6 +162,17 @@
   background: var(--hover-surface);
 }
 
+:root[data-theme] .logout-action {
+  border: 1px solid var(--error-ink);
+  background: transparent;
+  color: var(--error-ink);
+}
+
+:root[data-theme] .logout-action:hover:not(:disabled) {
+  background: var(--error-bg);
+  border-color: var(--error-ink);
+}
+
 :root[data-theme="dark"] .search-field input,
 :root[data-theme="dark"] .form-row input,
 :root[data-theme="dark"] .form-row select,

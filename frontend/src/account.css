@@ -143,6 +143,22 @@ p {
 .topbar nav > a {
   color: var(--text);
 }
+.topbar-auth-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.topbar-auth-actions > .button {
+  font-size: 14px;
+}
+.topbar:has(.topbar-login) {
+  height: auto;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding-block: 6px;
+}
 .language-switch {
   background: transparent;
   border-color: var(--border);
@@ -236,13 +252,12 @@ p {
   letter-spacing: 0.08em;
 }
 .sidebar-logout {
-  border: 0;
-  background: none;
-  color: var(--muted);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 24px 0 4px;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
   font-size: 12px;
 }
 .with-sidebar .app-content {

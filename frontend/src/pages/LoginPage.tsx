@@ -39,7 +39,7 @@ export function LoginPage() {
 
   if (user) return <Navigate to={destination} replace />;
   return (
-    <main className="auth-page journey-entry">
+    <main className="auth-page journey-entry login-entry">
       <section className="auth-panel" aria-labelledby="auth-title">
         <Link className="journey-back" to="/">
           <ArrowLeft size={16} aria-hidden="true" /> {t("home")}

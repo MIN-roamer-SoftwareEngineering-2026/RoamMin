@@ -30,6 +30,17 @@ html {
   }
 }
 
+@keyframes mr-signature-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(-25% 100% -25% -16%);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-25% -16%);
+  }
+}
+
 @keyframes mr-shimmer {
   from {
     background-position: -220% 0;
@@ -49,6 +60,43 @@ html {
 .my-home-heading,
 .ai-hero {
   animation: mr-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-home-hero::before {
+    animation: mr-fade 0.85s ease-out;
+  }
+  .atlas-home-hero .city-signature {
+    animation: mr-signature-reveal 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .atlas-hero-title,
+  .atlas-home-lead,
+  .atlas-home-actions,
+  .login-entry .auth-panel,
+  .login-entry .journey-guide,
+  .my-home-page .space-cover {
+    animation: mr-rise 0.54s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .atlas-hero-title {
+    animation-delay: 0.14s;
+  }
+  .atlas-home-lead {
+    animation-delay: 0.24s;
+  }
+  .atlas-home-actions {
+    animation-delay: 0.34s;
+  }
+  .login-entry .journey-guide,
+  .my-home-page .my-home-heading {
+    animation-delay: 0.11s;
+  }
+  .my-home-page .my-home-heading {
+    animation-duration: 0.56s;
+  }
+  .atlas-home-actions:focus-within,
+  .login-entry .auth-panel:focus-within {
+    animation: none;
+  }
 }
 
 /* ---------- staggered cards ---------- */

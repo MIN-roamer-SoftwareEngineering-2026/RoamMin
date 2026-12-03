@@ -3,6 +3,25 @@
   width: min(1120px, calc(100% - 72px));
   margin: 0 auto 80px;
 }
+.atlas-home-hero {
+  position: relative;
+  isolation: isolate;
+}
+.atlas-home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    transparent 68%
+  );
+}
+.atlas-hero-title {
+  display: block;
+}
 .atlas-hero-copy {
   text-align: center;
   padding: clamp(58px, 8vw, 118px) 12px clamp(48px, 6vw, 90px);

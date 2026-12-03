@@ -191,11 +191,13 @@
   .topbar nav {
     gap: 6px;
   }
-  .topbar nav > .button {
+  .topbar nav > .button,
+  .topbar nav .topbar-auth-actions > .button {
     padding: 0 7px;
     font-size: 10px;
   }
-  .topbar nav > .button svg {
+  .topbar nav > .button svg,
+  .topbar nav .topbar-auth-actions > .button svg {
     display: none;
   }
   .language-switch button {

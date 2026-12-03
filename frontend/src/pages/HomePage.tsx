@@ -26,7 +26,9 @@ export function HomePage() {
             <span className="city-signature" lang="en" aria-hidden="true">
               Fuzhou
             </span>
-            {en ? "A traveler’s guide to Fuzhou" : "福州漫游手记"}
+            <span className="atlas-hero-title">
+              {en ? "A traveler’s guide to Fuzhou" : "福州漫游手记"}
+            </span>
           </h1>
           <p className="atlas-home-lead">
             {en
@@ -37,7 +39,7 @@ export function HomePage() {
             <p role="status">{t("loading")}</p>
           ) : (
             <div className="atlas-home-actions">
-              <Link className="button button-primary" to="/register">
+              <Link className="button button-primary" to="/login">
                 {en ? "Plan my Fuzhou trip" : "开启福州漫游"}
                 <ArrowRight size={18} />
               </Link>

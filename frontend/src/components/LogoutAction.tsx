@@ -13,7 +13,9 @@ type LogoutActionProps = {
  * Shared logout button with confirmation.
  * Used by the sidebar and the profile page so both entry points behave the same.
  */
-export function LogoutAction({ className = "sidebar-logout" }: LogoutActionProps) {
+export function LogoutAction({
+  className = "sidebar-logout",
+}: LogoutActionProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const clearSession = useAuthStore((state) => state.clearSession);
@@ -21,8 +23,12 @@ export function LogoutAction({ className = "sidebar-logout" }: LogoutActionProps
 
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)}>
-        <SignOut size={19} />
+      <button
+        className={`${className} logout-action`}
+        type="button"
+        onClick={() => setOpen(true)}
+      >
+        <SignOut size={19} aria-hidden="true" />
         {t("logout")}
       </button>
       {open && (

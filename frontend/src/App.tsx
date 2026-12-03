@@ -210,13 +210,20 @@ export default function App() {
               <span>{user.nickname || user.username}</span>
             </Link>
           ) : (
-            <Link
-              className="button button-secondary"
-              to={pathname === "/register" ? "/login" : "/register"}
-            >
-              {pathname === "/register" ? t("login") : t("register")}
-              <ArrowUpRight size={16} />
-            </Link>
+            <div className="topbar-auth-actions">
+              {pathname === "/" && (
+                <Link className="button button-primary topbar-login" to="/login">
+                  {t("login")}
+                </Link>
+              )}
+              <Link
+                className="button button-secondary"
+                to={pathname === "/register" ? "/login" : "/register"}
+              >
+                {pathname === "/register" ? t("login") : t("register")}
+                <ArrowUpRight size={16} />
+              </Link>
+            </div>
           )}
         </nav>
       </header>
