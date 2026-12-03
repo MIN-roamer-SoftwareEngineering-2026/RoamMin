@@ -23,6 +23,7 @@ assert.ok(
 const output = path.resolve(
   process.env.QA_OUTPUT || "artifacts/ai-phase2/" + provider,
 );
+const recordDemo = provider === "fixture" && process.env.QA_RECORD_VIDEO === "1";
 const station = /Fuzhou Railway Station|福州站/i;
 
 test(
@@ -36,10 +37,37 @@ test(
     const browser = await chromium.launch({
       executablePath: process.env.QA_BROWSER || undefined,
     });
-    t.after(() => browser.close());
     const page = await browser.newPage({
       viewport: { width: 1440, height: 1000 },
+      ...(recordDemo && { recordVideo: { dir: output, size: { width: 1440, height: 1000 } } }),
     });
+    t.after(async () => {
+      try {
+        await page.context().close();
+        const video = page.video();
+        if (video) {
+          await video.saveAs(path.join(output, "roammin-beta-ai-demo.webm"));
+          await video.delete();
+        }
+      } finally {
+        await browser.close();
+      }
+    });
+    async function demoCaption(caption, duration) {
+      if (!recordDemo) return;
+      await page.evaluate((caption) => {
+        let label = document.querySelector("#roammin-demo-caption");
+        if (!label) {
+          label = document.createElement("div");
+          label.id = "roammin-demo-caption";
+          label.style.cssText = "position:fixed;bottom:20px;left:20px;z-index:1000;padding:12px 16px;"
+            + "background:#15272d;color:white;border-radius:8px;font:600 16px system-ui;";
+          document.body.append(label);
+        }
+        label.textContent = "RoamMin Beta · 测试数据演示 · " + caption;
+      }, caption);
+      await new Promise((resolve) => setTimeout(resolve, duration));
+    }
     page.setDefaultTimeout(10_000);
     async function register() {
       const suffix = randomBytes(6).toString("hex");
@@ -52,9 +80,9 @@ test(
       const {
         data: { token },
       } = await response.json();
-      return { email, password, headers: { Authorization: "Bearer " + token } };
+      return { email, password, token, headers: { Authorization: "Bearer " + token } };
     }
-    const { email, password, headers } = await register();
+    const { email, password, token, headers } = await register();
     const existing = await api.post("/api/v1/trips", {
       headers,
       data: { title: "Earlier saved trip", destination: "Xiamen" },
@@ -72,15 +100,20 @@ test(
     await page.addInitScript(() =>
       localStorage.setItem("min-roamer.language", "en"),
     );
+    if (recordDemo) {
+      await page.addInitScript((value) => sessionStorage.setItem("min-roamer.token", value), token);
+    }
     await page.goto(base + "/ai");
-    await page.waitForURL("**/login");
-    await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
-    await page
-      .getByRole("main")
-      .getByRole("button", { name: "Log in", exact: true })
-      .focus();
-    await page.keyboard.press("Enter");
+    if (!recordDemo) {
+      await page.waitForURL("**/login");
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page
+        .getByRole("main")
+        .getByRole("button", { name: "Log in", exact: true })
+        .focus();
+      await page.keyboard.press("Enter");
+    }
     await page.waitForURL("**/ai");
     await page
       .getByRole("heading", { name: "AI Assistant", exact: true })
@@ -120,6 +153,7 @@ test(
     await page.getByLabel("Destination", { exact: true }).fill("Fuzhou");
     await page.getByLabel("Travel days").fill("3");
     await page.getByLabel("Budget (CNY, optional)").fill("1500");
+    await demoCaption("设置福州旅行日期和预算", 2200);
     const itinerary = await submitAi(
       "generate-itinerary",
       "Generate itinerary",
@@ -149,6 +183,7 @@ test(
       path: path.join(output, "itinerary-light.png"),
       fullPage: true,
     });
+    await demoCaption("生成可预览的三日行程", 3800);
 
     await page
       .getByRole("button", { name: "Travel chat", exact: true })
@@ -158,9 +193,11 @@ test(
     const firstQuestion =
       "My starting point is Fuzhou Railway Station. Name it and suggest a nearby place to visit.";
     await question.fill(firstQuestion);
+    await demoCaption("询问福州站附近怎么玩", 1800);
     const first = await submitAi("chat", "Send question");
     assert.deepEqual(first.input.history, []);
     assert.match(first.data.reply, station);
+    await demoCaption("助手根据出发地点回答", 2500);
     await question.fill(
       "Which station did I say I was starting from? Repeat the name.",
     );
@@ -175,26 +212,25 @@ test(
       .getByText(followUp.data.reply, { exact: true })
       .last();
     await displayedReply.waitFor();
+    await demoCaption("继续追问，助手记得上一轮的出发站", 4100);
     assert.equal(browserRequests, 3);
     assert.deepEqual(await getTrips(), before);
 
-    await page.setViewportSize({ width: 320, height: 850 });
-    await page.getByRole("button", { name: "Dark", exact: true }).click();
-    await page.getByRole("button", { name: "中", exact: true }).click();
-    await page
-      .getByRole("heading", { name: "AI 旅行助手", exact: true })
-      .waitFor();
-    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
-    assert.ok(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    );
-    await displayedReply.scrollIntoViewIfNeeded();
-    await page.screenshot({
-      path: path.join(output, "chat-dark-mobile.png"),
-      fullPage: true,
-    });
+    if (recordDemo) {
+      await page.context().close();
+    } else {
+      await page.setViewportSize({ width: 320, height: 850 });
+      await page.getByRole("button", { name: "Dark", exact: true }).click();
+      await page.getByRole("button", { name: "中", exact: true }).click();
+      await page.getByRole("heading", { name: "AI 旅行助手", exact: true }).waitFor();
+      assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await displayedReply.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: path.join(output, "chat-dark-mobile.png"),
+        fullPage: true,
+      });
+    }
 
     console.log(
       "Three AI browser calls (ms): itinerary",
@@ -205,7 +241,7 @@ test(
       followUp.elapsed,
     );
     console.log(
-      "Verified three day headings, ordered conversation context, unchanged saved trip, and both themes.",
+      "Verified three day headings, ordered conversation context, and an unchanged saved trip.",
     );
     if (provider === "fixture") {
       const { headers: probeHeaders } = await register();

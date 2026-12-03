@@ -11,6 +11,7 @@ import com.minroamer.ai.dto.ItineraryDraft.Activity;
 import com.minroamer.ai.dto.ItineraryDraft.Day;
 import com.minroamer.ai.dto.ItineraryRequest;
 import com.minroamer.common.ApiException;
+import com.minroamer.security.JwtService.Session;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +64,7 @@ class AiService {
         return parseItinerary(request, json);
     }
 
-    String chat(Long userId, ChatRequest request) {
+    String chat(Session session, ChatRequest request) {
         List<QwenClient.Message> messages = new ArrayList<>();
         messages.add(new QwenClient.Message("system", CHAT_PROMPT + replyLanguage(request.language())));
         List<ChatRequest.Message> history = request.history() == null ? List.of() : request.history();
@@ -83,7 +84,7 @@ class AiService {
                 .toString();
         }
         messages.add(new QwenClient.Message("user", content));
-        String reply = limiter.execute(userId, () -> client.complete(messages, false, 1000));
+        String reply = limiter.executeChat(session, () -> client.complete(messages, false, 1000));
         if (reply.length() > 1600) throw QwenClient.invalidOutput();
         return reply;
     }

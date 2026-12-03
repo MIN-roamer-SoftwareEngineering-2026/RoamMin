@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -26,14 +27,15 @@ import org.springframework.http.HttpStatus;
 
 class QwenClientTest {
     private static final String ENDPOINT = "https://model.example/compatible-mode/v1/chat/completions";
+    private static final String COMPLETION = """
+        {"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Try the train."}}]}
+        """;
     private static final List<QwenClient.Message> MESSAGES = List.of(new QwenClient.Message("user", "Hello"));
     private final HttpClient http = mock(HttpClient.class);
 
     @Test
     void extractsTheFirstCompletedAssistantMessage() {
-        respond(200, """
-            {"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Try the train."}}]}
-            """);
+        respond(200, COMPLETION);
         assertThat(client(ENDPOINT, "test-key").complete(MESSAGES, false, 100)).isEqualTo("Try the train.");
 
         var request = ArgumentCaptor.forClass(HttpRequest.class);
@@ -41,6 +43,26 @@ class QwenClientTest {
         assertThat(request.getValue().uri()).hasToString(ENDPOINT);
         assertThat(request.getValue().method()).isEqualTo("POST");
         assertThat(request.getValue().headers().firstValue("Authorization")).contains("Bearer test-key");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {502, 503})
+    void retriesAnExplicitTransientProviderFailureOnce(int status) {
+        var failure = CompletableFuture.completedFuture(response(status, ""));
+        var success = CompletableFuture.completedFuture(response(200, COMPLETION));
+        when(http.sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+            .thenReturn(failure).thenReturn(success);
+        assertThat(client(ENDPOINT, "test-key").complete(MESSAGES, false, 100)).isEqualTo("Try the train.");
+        verify(http, times(2)).sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
+    }
+
+    @Test
+    void stopsRetryingAfterAnotherServiceUnavailableResponse() {
+        respond(503, "sensitive upstream details");
+        var error = assertThrows(ApiException.class, () -> client(ENDPOINT, "test-key").complete(MESSAGES, false, 100));
+        assertThat(error.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(error).hasMessage("AI provider is temporarily unavailable.");
+        verify(http, times(2)).sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     }
 
     @Test
@@ -73,6 +95,7 @@ class QwenClientTest {
         };
         assertThat(error.getStatus().value()).isEqualTo(expected);
         assertThat(error.getMessage()).doesNotContain("sensitive upstream details", "test-key");
+        verify(http).sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     }
 
     @ParameterizedTest
@@ -110,12 +133,16 @@ class QwenClientTest {
         return new QwenClient(new ObjectMapper(), endpoint, "model", key, Duration.ofSeconds(1), http);
     }
 
-    @SuppressWarnings("unchecked")
     private void respond(int status, String body) {
+        var pending = CompletableFuture.completedFuture(response(status, body));
+        when(http.sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(pending);
+    }
+
+    @SuppressWarnings("unchecked")
+    private HttpResponse<String> response(int status, String body) {
         HttpResponse<String> response = mock(HttpResponse.class);
         when(response.statusCode()).thenReturn(status);
         when(response.body()).thenReturn(body);
-        when(http.sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
-            .thenReturn(CompletableFuture.completedFuture(response));
+        return response;
     }
 }

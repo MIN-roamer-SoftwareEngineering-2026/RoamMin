@@ -11,6 +11,7 @@ export function AiChatPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [failed, setFailed] = useState(false);
+  const sessionLimitReached = error === "aiErrorSessionLimit";
   const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,7 +20,7 @@ export function AiChatPanel() {
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || sessionLimitReached) return;
     const content = message.trim();
     setFailed(false);
     if (!content) {
@@ -51,7 +52,7 @@ export function AiChatPanel() {
   function restart() {
     setHistory([]);
     setMessage("");
-    setError("");
+    if (!sessionLimitReached) setError("");
     setFailed(false);
   }
 
@@ -125,7 +126,7 @@ export function AiChatPanel() {
             rows={3}
             value={message}
             maxLength={1200}
-            disabled={busy}
+            disabled={busy || sessionLimitReached}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={t("aiQuestionPlaceholder")}
           />
@@ -133,10 +134,10 @@ export function AiChatPanel() {
         <button
           type="submit"
           className="button button-primary ai-action"
-          disabled={busy}
+          disabled={busy || sessionLimitReached}
         >
           <PaperPlaneTilt size={17} aria-hidden="true" />
-          {t(busy ? "aiReplying" : failed ? "aiRetry" : "aiSend")}
+          {t(busy ? "aiReplying" : failed && !sessionLimitReached ? "aiRetry" : "aiSend")}
         </button>
       </form>
     </section>

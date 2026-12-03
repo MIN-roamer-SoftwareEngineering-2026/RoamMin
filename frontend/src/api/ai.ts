@@ -23,7 +23,7 @@ export const aiApi = {
 };
 
 export function aiErrorKey(reason: unknown) {
-  const error = reason as { status?: number; code?: string } | null;
+  const error = reason as { status?: number; code?: string; message?: string } | null;
   if (error?.code === "ECONNABORTED" || error?.code === "ETIMEDOUT") {
     return "aiErrorTimeout";
   }
@@ -33,7 +33,9 @@ export function aiErrorKey(reason: unknown) {
     case 415:
       return "aiErrorInput";
     case 429:
-      return "aiErrorQuota";
+      return error.message === "AI chat session message limit reached."
+        ? "aiErrorSessionLimit"
+        : "aiErrorQuota";
     case 502:
       return "aiErrorOutput";
     case 503:

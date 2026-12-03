@@ -30,12 +30,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             try {
-                Long userId = jwtService.extractUserId(header.substring(7));
+                JwtService.Session session = jwtService.extractSession(header.substring(7));
                 var authentication = new UsernamePasswordAuthenticationToken(
-                    userId,
+                    session.userId(),
                     null,
                     List.of(new SimpleGrantedAuthority("ROLE_USER"))
                 );
+                authentication.setDetails(session);
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (JwtException | IllegalArgumentException exception) {
                 SecurityContextHolder.clearContext();

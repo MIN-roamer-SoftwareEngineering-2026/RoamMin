@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.minroamer.common.ApiException;
+import com.minroamer.security.JwtService.Session;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.function.Supplier;
@@ -36,6 +37,26 @@ class AiRequestLimiterTest {
             limiter.execute(account, () -> null);
         }
         assertLimited(limiter, 31L);
+    }
+
+    @Test
+    void chatLimitPersistsAcrossRateWindowsAndIsScopedToTheSignIn() {
+        var limiter = new AiRequestLimiter(clock);
+        Instant expiresAt = Instant.EPOCH.plusSeconds(600);
+        var session = new Session(1L, "first-sign-in", expiresAt);
+        for (int minute = 0; minute < 4; minute++) {
+            when(clock.instant()).thenReturn(Instant.EPOCH.plusSeconds(60L * minute));
+            for (int request = 0; request < 5; request++) {
+                assertThat(limiter.executeChat(session, () -> "reply")).isEqualTo("reply");
+            }
+        }
+        when(clock.instant()).thenReturn(Instant.EPOCH.plusSeconds(240));
+        var error = assertThrows(ApiException.class, () -> limiter.executeChat(session, () -> "unexpected"));
+        assertThat(error.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(error).hasMessage(AiRequestLimiter.SESSION_LIMIT_MESSAGE);
+        assertThat(limiter.execute(1L, () -> "itinerary")).isEqualTo("itinerary");
+        assertThat(limiter.executeChat(new Session(1L, "next-sign-in", expiresAt), () -> "new reply"))
+            .isEqualTo("new reply");
     }
 
     @Test

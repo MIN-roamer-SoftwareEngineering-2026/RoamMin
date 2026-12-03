@@ -4,6 +4,7 @@ import com.minroamer.ai.dto.ChatRequest;
 import com.minroamer.ai.dto.ItineraryDraft;
 import com.minroamer.ai.dto.ItineraryRequest;
 import com.minroamer.api.ApiResponse;
+import com.minroamer.security.JwtService.Session;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +28,7 @@ class AiController {
 
     @PostMapping("/chat")
     ApiResponse<ChatResponse> chat(Authentication auth, @Valid @RequestBody ChatRequest request) {
-        return ApiResponse.success(new ChatResponse(service.chat((Long) auth.getPrincipal(), request)));
+        return ApiResponse.success(new ChatResponse(service.chat((Session) auth.getDetails(), request)));
     }
 
     record ChatResponse(String reply) {}

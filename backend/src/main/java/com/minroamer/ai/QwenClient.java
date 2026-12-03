@@ -65,26 +65,19 @@ class QwenClient {
 
     String complete(List<Message> messages, boolean json, int maxTokens) {
         HttpRequest request = buildRequest(messages, json, maxTokens);
-        var pending = http.sendAsync(request, ignored -> new BoundedBodySubscriber());
-        HttpResponse<String> response;
-        try {
-            response = pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
-        } catch (TimeoutException exception) {
-            pending.cancel(true);
-            throw timeout();
-        } catch (InterruptedException exception) {
-            pending.cancel(true);
-            Thread.currentThread().interrupt();
-            throw unavailable();
-        } catch (ExecutionException exception) {
-            if (exception.getCause() instanceof HttpTimeoutException) throw timeout();
-            throw unavailable();
+        long deadline = System.nanoTime() + timeout.toNanos();
+        HttpResponse<String> response = send(request, deadline);
+        if (response.statusCode() == 502 || response.statusCode() == 503) {
+            response = send(request, deadline);
         }
 
         if (response.statusCode() == 429) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI provider quota reached. Wait before retrying.");
         }
         if (response.statusCode() == 408 || response.statusCode() == 504) throw timeout();
+        if (response.statusCode() == 503) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI provider is temporarily unavailable.");
+        }
         if (response.statusCode() < 200 || response.statusCode() >= 300) throw unavailable();
 
         try {
@@ -100,6 +93,26 @@ class QwenClient {
             throw invalidOutput();
         }
         throw invalidOutput();
+    }
+
+    private HttpResponse<String> send(HttpRequest request, long deadline) {
+        if (deadline - System.nanoTime() <= 0) throw timeout();
+        var pending = http.sendAsync(request, ignored -> new BoundedBodySubscriber());
+        try {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) throw new TimeoutException();
+            return pending.get(remaining, TimeUnit.NANOSECONDS);
+        } catch (TimeoutException exception) {
+            pending.cancel(true);
+            throw timeout();
+        } catch (InterruptedException exception) {
+            pending.cancel(true);
+            Thread.currentThread().interrupt();
+            throw unavailable();
+        } catch (ExecutionException exception) {
+            if (exception.getCause() instanceof HttpTimeoutException) throw timeout();
+            throw unavailable();
+        }
     }
 
     private HttpRequest buildRequest(List<Message> messages, boolean json, int maxTokens) {

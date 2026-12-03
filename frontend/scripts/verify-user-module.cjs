@@ -133,11 +133,16 @@ const path = require("node:path");
     await page.getByRole("button", { name: "重新加载", exact: true }).click();
     await page.getByLabel("昵称", { exact: true }).waitFor();
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.getByRole("button", { name: "退出登录", exact: true }).click();
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "退出登录", exact: true })
+      .click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "确认", exact: true })
       .click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await page.goto(base + "/profile");
     await page.waitForURL("**/login");
     await page.getByLabel("邮箱", { exact: true }).fill(email);
     await page.getByLabel("密码", { exact: true }).fill("wrongpass");
@@ -145,7 +150,7 @@ const path = require("node:path");
     await page.getByRole("alert").waitFor();
     await page.getByLabel("密码", { exact: true }).fill("Travel2026!");
     await page.getByRole("button", { name: "登录", exact: true }).click();
-    // Logout happened on /profile: the route guard remembers that destination.
+    // The route guard remembers the protected destination visited after signing out.
     await page.waitForURL("**/profile");
     await page.getByRole("link", { name: "查找旅伴", exact: true }).click();
     await page
@@ -217,8 +222,8 @@ const path = require("node:path");
       .getByRole("heading", { name: "福州街巷漫游", exact: true })
       .waitFor();
     assert.deepEqual(
-      await page.locator(".space-stats button strong").allTextContents(),
-      ["01", "01", "01", "01"],
+      (await page.locator(".space-stats button strong").allTextContents()).map(Number),
+      [1, 1, 1, 1],
     );
     await page.screenshot({
       path: path.join(output, "home-populated.png"),
