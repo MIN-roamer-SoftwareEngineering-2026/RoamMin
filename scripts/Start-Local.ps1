@@ -38,16 +38,41 @@ if (-not $env:JWT_SECRET) {
     $env:JWT_SECRET = [System.IO.File]::ReadAllText($taskSecretPath).Trim()
 }
 
-$taskListeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
-if (8080 -notin $taskListeners.Port) {
-    # Old copied build output may have inherited the read-only file attribute.
-    $taskBuild = Join-Path $taskRoot 'backend/target'
-    if (Test-Path -LiteralPath $taskBuild) {
-        Get-ChildItem -LiteralPath $taskBuild -File -Recurse | ForEach-Object { $_.IsReadOnly = $false }
+$taskBackendOwners = @(Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty OwningProcess -Unique)
+
+foreach ($taskOwnerId in $taskBackendOwners) {
+    $taskOwner = Get-CimInstance Win32_Process -Filter "ProcessId = $taskOwnerId"
+    if (-not $taskOwner) { continue }
+    $taskIsRoamMin = $taskOwner.Name -in @('java.exe', 'javaw.exe') -and (
+        $taskOwner.CommandLine -match '\bcom\.minroamer\.MinRoamerApplication\b' -or
+        $taskOwner.CommandLine -match '(?:^|\s)-jar\s+"?(?:[^"]*[\\/])?min-roamer-api(?:-[^\\/"\s]+)?\.jar(?:"|\s|$)'
+    )
+    if (-not $taskIsRoamMin) {
+        throw "Port 8080 is in use by $($taskOwner.Name) (PID $taskOwnerId). Free the port before starting RoamMin."
     }
-    $taskBackend = Start-Process -FilePath $env:ComSpec -ArgumentList '/d', '/c', 'mvn spring-boot:run' -WorkingDirectory (Join-Path $taskRoot 'backend') -WindowStyle Hidden -RedirectStandardOutput (Join-Path $taskRuntime 'backend.log') -RedirectStandardError (Join-Path $taskRuntime 'backend-error.log') -PassThru
-    Write-Host "Backend starting (process $($taskBackend.Id))."
-} else { Write-Host 'Port 8080 is already listening; keeping the existing service.' }
+}
+
+foreach ($taskOwnerId in $taskBackendOwners) {
+    $taskProcess = Get-Process -Id $taskOwnerId -ErrorAction SilentlyContinue
+    if (-not $taskProcess) { continue }
+    Write-Host "Stopping the running RoamMin backend (PID $taskOwnerId)."
+    Stop-Process -InputObject $taskProcess
+    Wait-Process -InputObject $taskProcess -Timeout 10
+}
+if ($taskBackendOwners.Count -gt 0 -and (Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue)) {
+    throw 'Port 8080 did not become available after stopping the backend.'
+}
+
+# Old copied build output may have inherited the read-only file attribute.
+$taskBuild = Join-Path $taskRoot 'backend/target'
+if (Test-Path -LiteralPath $taskBuild) {
+    Get-ChildItem -LiteralPath $taskBuild -File -Recurse | ForEach-Object { $_.IsReadOnly = $false }
+}
+$taskBackend = Start-Process -FilePath $env:ComSpec -ArgumentList '/d', '/c', 'mvn spring-boot:run' -WorkingDirectory (Join-Path $taskRoot 'backend') -WindowStyle Hidden -RedirectStandardOutput (Join-Path $taskRuntime 'backend.log') -RedirectStandardError (Join-Path $taskRuntime 'backend-error.log') -PassThru
+Write-Host "Backend starting (process $($taskBackend.Id))."
+
+$taskListeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
 if (5173 -notin $taskListeners.Port) {
     $taskFrontend = Start-Process -FilePath $env:ComSpec -ArgumentList '/d', '/c', 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort' -WorkingDirectory (Join-Path $taskRoot 'frontend') -WindowStyle Hidden -RedirectStandardOutput (Join-Path $taskRuntime 'frontend.log') -RedirectStandardError (Join-Path $taskRuntime 'frontend-error.log') -PassThru
     Write-Host "Frontend starting (process $($taskFrontend.Id))."
