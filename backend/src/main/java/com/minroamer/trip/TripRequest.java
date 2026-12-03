@@ -6,4 +6,5 @@ import java.time.LocalDate;
 
 public record TripRequest(@NotBlank @Size(max = 80) String title,
                           @NotBlank @Size(max = 80) String destination,
-                          LocalDate startDate, LocalDate endDate) {}
+                          LocalDate startDate, LocalDate endDate,
+                          Double latitude, Double longitude) {}

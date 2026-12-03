@@ -15,11 +15,28 @@ function presetTitle(name: Localized, language: "zh" | "en"): string {
   return language === "en" ? `A weekend in ${name.en}` : `${name.zh}周末行程`;
 }
 
+function readMapLocation(params: URLSearchParams) {
+  const lat = params.get("mapLat");
+  const lng = params.get("mapLng");
+  if (!lat?.trim() || !lng?.trim()) return null;
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180
+  )
+    return null;
+  return { latitude, longitude };
+}
+
 export function CreateTripPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const language = i18n.language.startsWith("en") ? "en" : "zh";
   const [searchParams] = useSearchParams();
+  const mapLocation = readMapLocation(searchParams);
   // Team C hand-off: the destination detail page links here with ?from=<destination id>.
   // Only the two text fields are prefilled; the picker and the submit logic stay Team B's.
   const presetFrom = searchParams.get("from");
@@ -107,6 +124,7 @@ export function CreateTripPage() {
         destination,
         startDate: form.startDate || null,
         endDate: form.endDate || null,
+        ...mapLocation,
       });
       navigate(`/trips?created=${trip.id}`, { replace: true });
     } catch (reason) {
@@ -134,6 +152,19 @@ export function CreateTripPage() {
         onSubmit={(event) => void submit(event)}
         noValidate
       >
+        {mapLocation && (
+          <p className="field-hint" role="status">
+            {t(
+              searchParams.get("mapStart") === "1"
+                ? "tripMapSelectedStart"
+                : "tripMapSelectedLocation",
+              {
+                lat: mapLocation.latitude.toFixed(5),
+                lng: mapLocation.longitude.toFixed(5),
+              },
+            )}
+          </p>
+        )}
         {preset && (
           <p className="field-hint" role="status">
             {t("dest.prefillFrom", { name: presetName })}{" "}

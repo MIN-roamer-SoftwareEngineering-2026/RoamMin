@@ -18,6 +18,8 @@ public class Trip {
     @Column(nullable = false) private Long ownerId;
     @Column(nullable = false, length = 80) private String title;
     @Column(nullable = false, length = 80) private String destination;
+    private Double latitude;
+    private Double longitude;
     private LocalDate startDate;
     private LocalDate endDate;
     @Column(nullable = false) private boolean isPublic;
@@ -31,6 +33,12 @@ public class Trip {
     public void setTitle(String title) { this.title = title; }
     public String getDestination() { return destination; }
     public void setDestination(String destination) { this.destination = destination; }
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
+    public void setLocation(Double latitude, Double longitude) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
     public LocalDate getStartDate() { return startDate; }
     public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
     public LocalDate getEndDate() { return endDate; }

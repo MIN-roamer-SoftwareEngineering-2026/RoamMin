@@ -94,6 +94,40 @@ class TripDetailApiTest {
             .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void mapLocationIsSavedWithTheTrip() throws Exception {
+        String created = mvc.perform(post("/api/v1/trips")
+                .header("Authorization", owner)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Map trip","destination":"Fuzhou",
+                     "latitude":26.081234,"longitude":119.301234}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        long id = json.readTree(created).path("data").path("id").asLong();
+
+        mvc.perform(get("/api/v1/trips/" + id).header("Authorization", owner))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.latitude").value(26.081234))
+            .andExpect(jsonPath("$.data.longitude").value(119.301234));
+    }
+
+    @Test
+    void incompleteAndOutOfRangeMapLocationsAreRejected() throws Exception {
+        for (String coordinates : new String[]{
+            "\"latitude\":26.08",
+            "\"latitude\":91,\"longitude\":119.3",
+            "\"latitude\":26.08,\"longitude\":181"
+        }) {
+            mvc.perform(post("/api/v1/trips")
+                    .header("Authorization", owner)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"title\":\"Map trip\",\"destination\":\"Fuzhou\"," + coordinates + "}"))
+                .andExpect(status().isBadRequest());
+        }
+    }
+
     private String register(String username) throws Exception {
         String response = mvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)

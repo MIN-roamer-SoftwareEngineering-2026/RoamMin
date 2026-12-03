@@ -38,6 +38,8 @@ export interface Trip {
   ownerId: number;
   title: string;
   destination: string;
+  latitude?: number | null;
+  longitude?: number | null;
   startDate: string | null;
   endDate: string | null;
   isPublic: boolean;

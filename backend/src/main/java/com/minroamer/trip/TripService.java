@@ -29,13 +29,24 @@ public class TripService {
     @Transactional
     public TripResponse create(Long ownerId, TripRequest request) {
         validateDates(request.startDate(), request.endDate());
+        validateLocation(request.latitude(), request.longitude());
         Trip trip = new Trip();
         trip.setOwnerId(ownerId);
         trip.setTitle(request.title().trim());
         trip.setDestination(request.destination().trim());
+        trip.setLocation(request.latitude(), request.longitude());
         trip.setStartDate(request.startDate());
         trip.setEndDate(request.endDate());
         return TripResponse.from(trips.save(trip));
+    }
+
+    private static void validateLocation(Double latitude, Double longitude) {
+        if (latitude == null && longitude == null) return;
+        if (latitude == null || longitude == null
+            || !Double.isFinite(latitude) || !Double.isFinite(longitude)
+            || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid trip map coordinates");
+        }
     }
 
     @Transactional(readOnly = true)

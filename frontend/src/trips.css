@@ -279,6 +279,136 @@
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
+.page-shell.my-trips-page {
+  max-width: 1440px;
+  margin-block: 0;
+  padding-block: 24px 40px;
+}
+.trip-map.my-trips-map {
+  height: clamp(300px, 54vh, 640px);
+}
+.my-trips-map.is-picking,
+.my-trips-map.is-picking .leaflet-interactive {
+  cursor: crosshair;
+}
+.my-trips-map-controls {
+  position: absolute;
+  z-index: 1000;
+  top: 12px;
+  right: 12px;
+  max-width: calc(100% - 64px);
+}
+.my-trips-map-picker {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.my-trips-map-picker p {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+.my-trips-map-picker > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.my-trips-map-crosshair {
+  position: absolute;
+  z-index: 900;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--accent);
+  filter: drop-shadow(0 0 2px black);
+  pointer-events: none;
+}
+.my-trips-map-pin {
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #147897;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
+}
+.my-trips-start-pin {
+  border-color: var(--accent-ink);
+  background: var(--accent);
+}
+.my-trips-point-popup .leaflet-popup-content-wrapper,
+.my-trips-point-popup .leaflet-popup-tip {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 24%);
+}
+.my-trips-point-popup .leaflet-popup-close-button {
+  color: var(--text-secondary);
+}
+.my-trips-point-menu {
+  display: grid;
+  gap: 8px;
+  min-width: 146px;
+  animation: trip-point-appear 180ms ease-out both;
+  transform-origin: center bottom;
+}
+.my-trips-point-menu p {
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+  font: 600 0.8125rem/1.4 system-ui, sans-serif;
+}
+.my-trips-point-menu .button {
+  min-height: 34px;
+  padding-inline: 12px;
+}
+@keyframes trip-point-appear {
+  from { opacity: 0; transform: translateY(5px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .my-trips-point-menu { animation: none; }
+}
+.my-trips-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-block: 14px;
+}
+.my-trips-page .trip-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 345px), 1fr));
+}
+.my-trips-page .trip-list-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+.my-trips-page .trip-list-item h2 {
+  margin: 5px 0 7px;
+  font-size: 1rem;
+}
+.my-trips-page .trip-list-actions {
+  gap: 6px;
+  justify-items: end;
+}
+.my-trip-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.my-trip-meta p {
+  margin: 0;
+}
+.my-trip-meta svg {
+  flex-shrink: 0;
+}
+.my-trips-page .trip-empty-state {
+  padding: 14px;
+}
+.my-trips-page .trip-empty-state h2 {
+  margin: 0;
+  font-size: 1rem;
+}
 /* OSM only ships light tiles; inverting the tile pane keeps the map from
    glowing white inside the dark card, and leaves markers and controls intact. */
 :root[data-theme="dark"] .trip-map .leaflet-tile-pane {

@@ -14,7 +14,15 @@ export const socialApi = {
   tripDetail: (id: number) =>
     unwrap<Trip>(http.get<ApiResponse<Trip>>(`/trips/${id}`)),
   createTrip: (
-    input: Pick<Trip, "title" | "destination" | "startDate" | "endDate">,
+    input: Pick<
+      Trip,
+      | "title"
+      | "destination"
+      | "startDate"
+      | "endDate"
+      | "latitude"
+      | "longitude"
+    >,
   ) => unwrap<Trip>(http.post<ApiResponse<Trip>>("/trips", input)),
   publishTrip: (id: number, published: boolean) =>
     unwrap<Trip>(

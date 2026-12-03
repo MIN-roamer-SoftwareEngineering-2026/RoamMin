@@ -4,7 +4,7 @@
 
 import { useEffect, useRef } from "react";
 import * as L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { FUZHOU_CENTER, useLeafletTripMap } from "../hooks/useLeafletTripMap";
 import { tripDayColor } from "./trip-map-palette";
 
 export interface TripMapPoint {
@@ -24,9 +24,6 @@ export interface TripMapDay {
   points: TripMapPoint[];
 }
 
-/** Colours come from the shared day palette so the list and the map always agree. */
-const FUZHOU_CENTER: L.LatLngExpression = [26.08, 119.3];
-
 interface TripMapProps {
   days: TripMapDay[];
   /** `trip_places.id` of the highlighted stop, or null. */
@@ -35,65 +32,31 @@ interface TripMapProps {
   label: string;
 }
 
-export function TripMap({ days, selectedPlaceId, onSelect, label }: TripMapProps) {
-  const holderRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const layerRef = useRef<L.LayerGroup | null>(null);
+export function TripMap({
+  days,
+  selectedPlaceId,
+  onSelect,
+  label,
+}: TripMapProps) {
+  const { holderRef, mapRef } = useLeafletTripMap();
   const markersRef = useRef(new Map<number, L.Marker>());
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
-  // The map instance lives for the whole lifetime of the component; only the
-  // marker/polyline layer is rebuilt when the plan changes.
-  useEffect(() => {
-    const holder = holderRef.current;
-    if (!holder) return;
-    const map = L.map(holder, {
-      scrollWheelZoom: false,
-      zoomControl: true,
-      attributionControl: true,
-    }).setView(FUZHOU_CENTER, 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 18,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
-    layerRef.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
-    const markers = markersRef.current;
-    markers.clear();
-
-    // The card is laid out after the first paint, so Leaflet's initial size is stale.
-    const frame = requestAnimationFrame(() => map.invalidateSize());
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(() => map.invalidateSize());
-    observer?.observe(holder);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-      map.remove();
-      mapRef.current = null;
-      layerRef.current = null;
-      markers.clear();
-    };
-  }, []);
-
+  // Rebuild the drawing layer when the plan changes without replacing the map.
   useEffect(() => {
     const map = mapRef.current;
-    const layer = layerRef.current;
-    if (!map || !layer) return;
-    layer.clearLayers();
-    markersRef.current.clear();
+    if (!map) return;
+    const layer = L.layerGroup().addTo(map);
+    const markers = markersRef.current;
 
     const bounds: L.LatLngExpression[] = [];
     for (const day of days) {
       const color = tripDayColor(day.dayIndex);
-      const line = day.points.map(
-        (point): [number, number] => [point.lat, point.lng],
-      );
+      const line = day.points.map((point): [number, number] => [
+        point.lat,
+        point.lng,
+      ]);
       bounds.push(...line);
       if (line.length > 1) {
         L.polyline(line, {
@@ -123,7 +86,7 @@ export function TripMap({ days, selectedPlaceId, onSelect, label }: TripMapProps
         });
         marker.on("click", () => onSelectRef.current(point.placeId));
         marker.addTo(layer);
-        markersRef.current.set(point.placeId, marker);
+        markers.set(point.placeId, marker);
       }
     }
 
@@ -134,12 +97,18 @@ export function TripMap({ days, selectedPlaceId, onSelect, label }: TripMapProps
     } else {
       map.setView(FUZHOU_CENTER, 12);
     }
-  }, [days]);
+    return () => {
+      layer.remove();
+      markers.clear();
+    };
+  }, [days, mapRef]);
 
   useEffect(() => {
     const map = mapRef.current;
     markersRef.current.forEach((marker, placeId) => {
-      marker.getElement()?.classList.toggle("is-selected", placeId === selectedPlaceId);
+      marker
+        .getElement()
+        ?.classList.toggle("is-selected", placeId === selectedPlaceId);
     });
     if (!map || selectedPlaceId === null) return;
     const marker = markersRef.current.get(selectedPlaceId);
@@ -148,7 +117,14 @@ export function TripMap({ days, selectedPlaceId, onSelect, label }: TripMapProps
     if (!map.getBounds().pad(-0.15).contains(marker.getLatLng())) {
       map.panTo(marker.getLatLng());
     }
-  }, [days, selectedPlaceId]);
+  }, [days, mapRef, selectedPlaceId]);
 
-  return <div className="trip-map" ref={holderRef} role="region" aria-label={label} />;
+  return (
+    <div
+      className="trip-map"
+      ref={holderRef}
+      role="region"
+      aria-label={label}
+    />
+  );
 }
