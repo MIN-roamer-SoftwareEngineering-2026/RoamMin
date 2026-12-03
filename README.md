@@ -25,6 +25,8 @@ Set a local Base64-encoded JWT signing secret before starting Spring Boot:
 
 The API runs at http://localhost:8080/api/v1. H2 uses file mode and stores its database under backend/data/, which is ignored by Git.
 
+The production profile uses MySQL 8. See the [database and deployment runbook](docs/BETA_DATABASE.md).
+
 ## Current scope
 
 - Authentication: register, login, current user, logout on the client
