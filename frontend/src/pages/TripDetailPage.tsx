@@ -15,6 +15,7 @@ import type { TripMapDay, TripMapPoint } from "../components/TripMap";
 import { UserAvatar } from "../components/UserAvatar";
 import { DESTINATION_SAMPLES } from "../data/destinations";
 import { distanceKm, formatDistance } from "../data/distance";
+import { useTripPlaces } from "../hooks/useTripPlaces";
 import { useAuthStore } from "../store/authStore";
 import type { Trip, TripMember, TripPlaceDay } from "../types";
 import TripExpensePanel from "./TripExpensePanel";
@@ -32,8 +33,6 @@ type DetailState =
       status: "ready";
       trip: Trip;
       members: TripMember[];
-      places: TripPlaceDay[];
-      placesFailed: boolean;
     };
 
 export function TripDetailPage() {
@@ -54,28 +53,20 @@ function TripDetail({ tripId }: { tripId: number | null }) {
   const [state, setState] = useState<DetailState>({
     status: tripId === null ? "unavailable" : "loading",
   });
+  // One owner for the plan: the map and the day list both read this controller
+  // (docs/TRIP_PLAN_STATE.md), so nobody keeps a second copy of the stops.
+  const places = useTripPlaces(tripId);
 
   useEffect(() => {
     if (tripId === null) return;
     let active = true;
     setState({ status: "loading" });
     // Read by URL ID, not navigation state, so deep links and reloads work.
-    // The places call is optional: if it fails the page still renders, with an
-    // empty plan and a note, instead of failing the whole detail view.
-    void Promise.all([
-      socialApi.tripDetail(tripId),
-      socialApi.tripMembers(tripId),
-      socialApi.tripPlaces(tripId).catch(() => null),
-    ])
-      .then(([trip, members, places]) => {
-        if (active)
-          setState({
-            status: "ready",
-            trip,
-            members,
-            places: places ?? [],
-            placesFailed: places === null,
-          });
+    // The plan loads through its own hook: if it fails the page still renders,
+    // with an empty plan and a note, instead of failing the whole detail view.
+    void Promise.all([socialApi.tripDetail(tripId), socialApi.tripMembers(tripId)])
+      .then(([trip, members]) => {
+        if (active) setState({ status: "ready", trip, members });
       })
       .catch((reason: unknown) => {
         if (!active) return;
@@ -181,9 +172,9 @@ function TripDetail({ tripId }: { tripId: number | null }) {
           <h2 id="trip-places-heading">
             <MapTrifold size={22} aria-hidden="true" />
             {t("tripPlaces")}
-            <TripPlaceCount days={state.places} />
+            <TripPlaceCount days={places.days} />
           </h2>
-          <TripPlacesPanel days={state.places} failed={state.placesFailed} />
+          <TripPlacesPanel days={places.days} failed={places.failed} />
         </section>
         <section
           className="trip-detail-card"

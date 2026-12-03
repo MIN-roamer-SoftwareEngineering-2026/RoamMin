@@ -1,0 +1,147 @@
+// Single owner of the trip-places state (Beta, 12/03).
+//
+// Both the map (Team C) and the plan editor (#63, Wang Jingling) read and write
+// through this hook, so there is exactly one copy of the plan in the page and
+// one place where a write happens. Components must not call
+// `socialApi.tripPlace*` directly - see docs/TRIP_PLAN_STATE.md.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { socialApi } from "../api/social";
+import type { TripPlace, TripPlaceDay } from "../types";
+
+export interface TripPlacesController {
+  days: TripPlaceDay[];
+  loading: boolean;
+  failed: boolean;
+  /** A write is in flight; disable the controls instead of queueing more. */
+  busy: boolean;
+  /** Appends a destination to the end of the given day. */
+  add: (destinationId: string, dayIndex: number) => Promise<boolean>;
+  /**
+   * Moves a stop to `position` inside `dayIndex`, rewriting the affected
+   * `sortOrder` values so the day stays 0..n-1 with no gaps.
+   */
+  moveTo: (placeId: number, dayIndex: number, position: number) => Promise<boolean>;
+  remove: (placeId: number) => Promise<boolean>;
+  reload: () => void;
+}
+
+export function useTripPlaces(tripId: number | null): TripPlacesController {
+  const [days, setDays] = useState<TripPlaceDay[]>([]);
+  const [loading, setLoading] = useState(tripId !== null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // Mutations read the freshest plan without being re-created on every change.
+  const daysRef = useRef<TripPlaceDay[]>([]);
+  daysRef.current = days;
+
+  useEffect(() => {
+    if (tripId === null) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    socialApi
+      .tripPlaces(tripId)
+      .then((next) => {
+        if (!active) return;
+        setDays(next);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setDays([]);
+        setFailed(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tripId, attempt]);
+
+  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+
+  const add = useCallback(
+    async (destinationId: string, dayIndex: number) => {
+      if (tripId === null) return false;
+      const day = daysRef.current.find((item) => item.dayIndex === dayIndex);
+      const nextOrder = day
+        ? day.places.reduce((max, place) => Math.max(max, place.sortOrder + 1), 0)
+        : 0;
+      setBusy(true);
+      try {
+        await socialApi.addTripPlace(tripId, {
+          destinationId,
+          dayIndex,
+          sortOrder: nextOrder,
+        });
+        reload();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [tripId, reload],
+  );
+
+  const moveTo = useCallback(
+    async (placeId: number, dayIndex: number, position: number) => {
+      if (tripId === null) return false;
+      // Work out the target order locally, then only patch the stops that move.
+      const target = daysRef.current.find((item) => item.dayIndex === dayIndex);
+      const ordered = (target?.places ?? [])
+        .filter((place) => place.id !== placeId)
+        .slice()
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+        .map((place) => place.id);
+      const index = Math.min(Math.max(position, 0), ordered.length);
+      ordered.splice(index, 0, placeId);
+      const current = new Map<number, TripPlace>();
+      for (const day of daysRef.current) {
+        for (const place of day.places) current.set(place.id, place);
+      }
+
+      setBusy(true);
+      try {
+        for (let order = 0; order < ordered.length; order += 1) {
+          const id = ordered[order];
+          const place = current.get(id);
+          if (place && place.dayIndex === dayIndex && place.sortOrder === order) continue;
+          await socialApi.moveTripPlace(tripId, id, { dayIndex, sortOrder: order });
+        }
+        reload();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [tripId, reload],
+  );
+
+  const remove = useCallback(
+    async (placeId: number) => {
+      if (tripId === null) return false;
+      setBusy(true);
+      try {
+        await socialApi.deleteTripPlace(tripId, placeId);
+        reload();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [tripId, reload],
+  );
+
+  return { days, loading, failed, busy, add, moveTo, remove, reload };
+}
