@@ -45,6 +45,7 @@ stop at a guessed position.
 ```
 frontend/src/components/TripMap.tsx            Leaflet wrapper: layers, markers, fitBounds
 frontend/src/components/trip-map-palette.ts    shared day colours (no Leaflet import)
+frontend/src/hooks/useTripPlaces.ts            the only owner of the plan state (see TRIP_PLAN_STATE.md)
 frontend/src/pages/TripDetailPage.tsx          loads places, route list, lazy map
 frontend/src/api/social.ts                     socialApi.tripPlaces (read-only call)
 frontend/src/types.ts                          TripPlace, TripPlaceDay

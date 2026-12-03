@@ -5,6 +5,7 @@ import type {
   PublicProfile,
   Trip,
   TripMember,
+  TripPlace,
   TripPlaceDay,
 } from "../types";
 
@@ -29,6 +30,30 @@ export const socialApi = {
   tripPlaces: (id: number) =>
     unwrap<TripPlaceDay[]>(
       http.get<ApiResponse<TripPlaceDay[]>>(`/trips/${id}/places`),
+    ),
+  // Writes live here so `useTripPlaces` is the only caller; see
+  // docs/TRIP_PLAN_STATE.md before using them from a component.
+  addTripPlace: (
+    tripId: number,
+    input: { destinationId: string; dayIndex: number; sortOrder: number },
+  ) =>
+    unwrap<TripPlace>(
+      http.post<ApiResponse<TripPlace>>(`/trips/${tripId}/places`, input),
+    ),
+  moveTripPlace: (
+    tripId: number,
+    placeId: number,
+    input: { dayIndex: number; sortOrder: number },
+  ) =>
+    unwrap<TripPlace>(
+      http.patch<ApiResponse<TripPlace>>(
+        `/trips/${tripId}/places/${placeId}`,
+        input,
+      ),
+    ),
+  deleteTripPlace: (tripId: number, placeId: number) =>
+    unwrap<void>(
+      http.delete<ApiResponse<void>>(`/trips/${tripId}/places/${placeId}`),
     ),
   inviteMember: (id: number, username: string) =>
     unwrap<Trip>(
