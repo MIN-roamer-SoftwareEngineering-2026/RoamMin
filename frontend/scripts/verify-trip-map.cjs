@@ -181,16 +181,51 @@ const TWO_DAY = [
     );
     await page.screenshot({ path: path.join(output, "03-two-day-light.png"), fullPage: true });
 
-    // 6. Empty trip shows the placeholder instead of a blank map.
+    // 6. An empty trip keeps the map on screen (#97) with an explanatory overlay.
     await page.goto(`${base}/trips/${emptyId}`, { waitUntil: "networkidle" });
-    await page.locator(".trip-places-placeholder").waitFor({ timeout: 20000 });
-    assert.equal(await page.locator(".trip-map.leaflet-container").count(), 0, "no map for an empty plan");
-    assert.match(
-      await page.locator(".trip-places-placeholder").innerText(),
-      /行程地点与地图将在这里展示/,
-      "the placeholder explains what is missing",
+    await page.locator(".trip-map.leaflet-container").waitFor({ timeout: 20000 });
+    await page.locator(".trip-places-overlay").waitFor({ timeout: 20000 });
+    assert.equal(await page.locator(".trip-map-marker").count(), 0, "an empty plan draws no markers");
+    assert.equal(
+      await page.locator(".leaflet-overlay-pane path").count(),
+      0,
+      "an empty plan draws no route",
     );
-    await page.screenshot({ path: path.join(output, "04-empty-placeholder.png"), fullPage: true });
+    assert.match(
+      await page.locator(".trip-places-overlay").innerText(),
+      /行程地点与地图将在这里展示/,
+      "the overlay explains what is missing",
+    );
+    assert.equal(
+      await page.locator(".trip-route-panel").count(),
+      1,
+      "the route column keeps its place beside the map",
+    );
+    await page.screenshot({ path: path.join(output, "04-empty-map-overlay.png"), fullPage: true });
+
+    // 6b. The overlay is readable on both themes, not only on the dark one.
+    const overlayContrast = await page.evaluate(() => {
+      const overlay = document.querySelector(".trip-places-overlay");
+      if (!overlay) return null;
+      const style = getComputedStyle(overlay);
+      return { background: style.backgroundColor, color: style.color };
+    });
+    assert.notEqual(overlayContrast, null, "the overlay must exist to be measured");
+    assert.doesNotMatch(
+      overlayContrast.background,
+      /rgba\(9, 15, 22, 0\.55\)/,
+      "the light theme must not reuse the dark scrim",
+    );
+    await page.getByRole("button", { name: "深色", exact: true }).click();
+    await page.waitForTimeout(700);
+    assert.equal(
+      await page.locator(".trip-places-overlay").count(),
+      1,
+      "the overlay survives a theme switch",
+    );
+    await page.screenshot({ path: path.join(output, "04b-empty-map-overlay-dark.png"), fullPage: true });
+    await page.getByRole("button", { name: "浅色", exact: true }).click();
+    await page.waitForTimeout(400);
 
     // 7. Narrow screens stack the list above the map and never scroll sideways.
     await page.goto(`${base}/trips/${twoDayId}`, { waitUntil: "networkidle" });

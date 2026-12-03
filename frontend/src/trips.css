@@ -510,15 +510,22 @@
   gap: 8px;
   padding: 24px;
   text-align: center;
-  color: var(--text-secondary);
-  background: rgba(9, 15, 22, 0.55);
+  color: var(--text);
+  background: rgb(255 255 255 / 80%);
   border-radius: 8px;
   pointer-events: none;
+}
+
+/* The veil follows the theme: a dark scrim in the light theme left the hint at
+   roughly 2:1 contrast, so each theme gets the veil its text colour needs. */
+:root[data-theme="dark"] .trip-places-overlay {
+  background: rgb(9 15 22 / 62%);
 }
 
 .trip-places-overlay p {
   max-width: 340px;
   margin: 0;
+  color: var(--text);
   font-size: 0.9rem;
   line-height: 1.6;
 }

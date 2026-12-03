@@ -34,7 +34,7 @@ stop at a guessed position.
 | Selection | Marker click opens its tooltip and highlights the matching row; row click highlights the marker and pans to it if it is off screen |
 | Day summary | Each day head shows its stop count and the straight-line total (`haversine`, same helper as the nearby block), omitted when fewer than two stops have coordinates |
 | Viewport | `fitBounds` over every stop with 40px padding, capped at zoom 14; a single stop centres at zoom 14 |
-| Empty trip | The old dashed placeholder stays, no map instance is created |
+| Empty trip | Since #97 the map still renders on the Fuzhou centre with a theme-aware veil and the hint on top, so the page reads as a map even with no stops; the scope of the veil switched to a light one in the light theme so the hint stays readable |
 | Places request fails | The rest of the page still renders; the plan area shows the placeholder with a load-failure hint |
 | Themes | The light and dark themes share the layout; the dark theme inverts the OSM tile pane only, markers, routes and controls keep their colours |
 | Z-index | The map sits inside `.trip-map-shell { z-index: 0; isolation: isolate }`, so Leaflet's 400–800 panes cannot climb over the sticky header or the side navigation |
@@ -91,7 +91,8 @@ verify-trip-map.cjs   green
 - `01-one-day-route-1201.png` — one day, four stops, numbered 1–4, one route
 - `02-two-day-routes-1201.png` — two days, three plus two stops, two colours
 - `03-two-day-light-1201.png` — the same plan on the light theme
-- `04-empty-placeholder-1201.png` — empty trip keeps the placeholder
+- `04-empty-map-overlay-1203.png` — empty plan, map kept with the veil and hint (light theme)
+- `04b-empty-map-overlay-dark-1203.png` — the same empty plan on the dark theme
 - `05-two-day-mobile-390-1201.png` — 390px, map and list stacked
 
 ## Not in this issue
