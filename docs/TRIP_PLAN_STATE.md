@@ -67,9 +67,35 @@ come back with a selected stop, and a marker click must not trigger a fetch.
 | Area | Owner | Files |
 | --- | --- | --- |
 | Hook, API calls, ordering logic | Huang Wenjie | `hooks/useTripPlaces.ts`, `api/social.ts`, `types.ts` |
-| Map: markers, routes, click to add, drag to re-day | Huang Wenjie | `components/TripMap.tsx`, map part of `TripDetailPage.tsx`, `trips.css` `.trip-map*` |
-| Editor: day list, add picker, drag to reorder, delete | Wang Jingling (#63) | editor component + `trips.css` `.trip-route*` / `.trip-plan*` |
+| Map **and** editor: map planning, in-map add, drag to re-day, list编排 | Wang Jingling (#63, since 2026-12-03) | `components/TripMap.tsx`, editor component, `trips.css` `.trip-map*` / `.trip-route*` / `.trip-plan*` |
+| Review and hook changes on request | Huang Wenjie | same hook/API files only |
 | Detail page shell, i18n strings | shared, coordinate before editing | `pages/TripDetailPage.tsx`, `trip-translations.ts` |
+
+### Handover note (2026-12-03)
+
+Map planning moved to Wang Jingling together with the editor, so one person owns
+both ends of the plan and there is no cross-owner edit of `TripMap.tsx`. Huang
+Wenjie keeps the state layer: the hook, the three write calls, the ordering
+rules, and review. Concretely:
+
+- **Works today**: markers numbered per day, per-day polylines, `fitBounds`,
+  empty-plan map with a themed veil (#97/#103), click a marker or a row to
+  select (shared `selectedPlaceId`), `useTripPlaces` read path.
+- **Does not exist yet**: any way to add a stop from the map, dragging a marker
+  to another day, deleting from the map, an add picker, per-day drag in the list.
+- **Where to start**: `moveTo` already handles cross-day moves and rewrites
+  `sortOrder`; a "move to day N" control or a pointer-drag both just call it.
+  Nothing new is needed on the server (#69).
+- **Pitfalls**: Leaflet is `React.lazy`-loaded, keep it that way; markers are
+  26px (22px on phones) via `divIcon`, colours come from `trip-map-palette.ts`;
+  `.trip-map-shell` sets `z-index: 0; isolation: isolate` - do not raise it or
+  the map covers the header; empty plans must keep the map mounted (#97).
+- **Checks**: `scripts/verify-trip-map.cjs` already covers one day, two days,
+  empty plan, renumbering, selection, both themes and 390px width. Extend it
+  for whatever drag interaction you add, and drop evidence into
+  `test/record1/trip-map/`.
+- **Hook changes**: ask on #63 (or #104) and they get added once, in the hook.
+  Do not read `socialApi.tripPlace*` from a component.
 
 If the editor needs a shape the hook does not expose, comment on #63 and we add
 it to the hook once - do not fork a second copy of the plan.
