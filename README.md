@@ -10,20 +10,55 @@ Travel planning and social platform. The project is split into a React frontend 
 
 ## Frontend
 
-From the frontend directory, run npm install and then npm run dev.
+Open a terminal in the project root (the folder containing `frontend` and `backend`).
 
-The Vite development server runs at http://localhost:5173. API requests use /api/v1; Vite proxies them to http://localhost:8080.
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+Keep the terminal open while using the app. Open the local URL printed by Vite
+(usually http://localhost:5173). Vite forwards requests under `/api/v1` to the
+backend at http://localhost:8080.
+
 
 ## Backend
 
-Set a local Base64-encoded JWT signing secret before starting Spring Boot:
+On Windows, open a second PowerShell window in the project root. Keep the
+frontend running in the first terminal.
 
-    $bytes = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
-    $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
-    cd backend
-    mvn spring-boot:run
+Generate a local signing key for this PowerShell session, then start the backend:
 
-The API runs at http://localhost:8080/api/v1. H2 uses file mode and stores its database under backend/data/, which is ignored by Git.
+```powershell
+$key = [byte[]]::new(32)
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($key)
+$rng.Dispose()
+$env:JWT_SECRET = [Convert]::ToBase64String($key)
+
+cd backend
+mvn "-DskipTests" package
+java -jar .\target\min-roamer-api-0.1.0-SNAPSHOT.jar
+```
+
+Keep this window open while using the app. The backend listens on port `8080`
+and serves the API under `/api/v1`. By default, it stores local H2 data in
+`backend/data/`.
+
+
+### Verify the connection
+
+With both servers running, open a new PowerShell window and run:
+
+```powershell
+curl.exe -i http://localhost:5173/api/v1/auth/me
+```
+
+If Vite printed a different port, use that port instead of `5173`.
+Expect `401 Unauthorized` with the message `Authentication required`. This
+confirms that the frontend reached the backend. The endpoint requires a signed-in user.
+
 
 ## Current scope
 
