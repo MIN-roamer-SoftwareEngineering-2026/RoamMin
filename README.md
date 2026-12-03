@@ -60,6 +60,8 @@ Expect `401 Unauthorized` with the message `Authentication required`. This
 confirms that the frontend reached the backend. The endpoint requires a signed-in user.
 
 
+The production profile uses MySQL 8. See the [database and deployment runbook](docs/BETA_DATABASE.md).
+
 ## Current scope
 
 - Authentication: register, login, current user, logout on the client
