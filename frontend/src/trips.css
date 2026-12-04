@@ -692,37 +692,50 @@
   }
 }
 
-/* Empty plan: keep the map visible so the page still reads as "a map", with
-   the explanation floating on top instead of replacing the canvas. */
-.trip-map-shell-empty .trip-map {
-  opacity: 0.6;
-}
-
+/* Empty plan: the map stays at full strength; the hint floats above it as a
+   small chip instead of veiling the whole canvas. */
 .trip-places-overlay {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
+  top: 14px;
+  left: 50%;
+  z-index: 900;
+  display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 24px;
-  text-align: center;
+  max-width: min(380px, calc(100% - 160px));
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgb(148 190 216 / 28%));
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 8px 24px rgb(15 21 29 / 12%);
   color: var(--text);
-  background: rgb(255 255 255 / 80%);
-  border-radius: 8px;
   pointer-events: none;
+  transform: translateX(-50%);
+  backdrop-filter: blur(8px);
 }
 
-/* The veil follows the theme: a dark scrim in the light theme left the hint at
-   roughly 2:1 contrast, so each theme gets the veil its text colour needs. */
 :root[data-theme="dark"] .trip-places-overlay {
-  background: rgb(9 15 22 / 62%);
+  border-color: rgb(148 190 216 / 22%);
+  background: rgb(24 34 46 / 88%);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 35%);
+}
+
+.trip-places-overlay svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--accent, #7fb8d8);
 }
 
 .trip-places-overlay p {
-  max-width: 340px;
   margin: 0;
   color: var(--text);
-  font-size: 0.9rem;
-  line-height: 1.6;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .trip-places-overlay {
+    display: none;
+  }
 }
