@@ -1014,3 +1014,45 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Route chunks: a small skeleton keeps the content area from collapsing while a
+   page is still loading, so switching routes does not shift the layout. */
+.route-fallback {
+  display: grid;
+  gap: 12px;
+  padding: 56px 8px;
+}
+
+.route-fallback-bar {
+  height: 18px;
+  border-radius: 6px;
+  background: var(--soft-surface);
+  animation: route-fallback-pulse 1.4s ease-in-out infinite;
+}
+
+.route-fallback-bar:nth-child(2) {
+  width: 92%;
+  animation-delay: 0.15s;
+}
+
+.route-fallback-bar-short {
+  width: 54%;
+  animation-delay: 0.3s;
+}
+
+@keyframes route-fallback-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-fallback-bar {
+    animation: none;
+    opacity: 0.7;
+  }
+}

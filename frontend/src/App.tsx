@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Link,
   NavLink,
@@ -22,24 +22,77 @@ import {
 import { useTranslation } from "react-i18next";
 import { authApi } from "./api/auth";
 import i18n from "./i18n";
-import { HomePage } from "./pages/HomePage";
-import { LoginPage } from "./pages/LoginPage";
-import { ProfilePage } from "./pages/ProfilePage";
-import { MyHomePage } from "./pages/MyHomePage";
-import { PublicUserPage } from "./pages/PublicUserPage";
-import { RegisterPage } from "./pages/RegisterPage";
-import { PeoplePage } from "./pages/PeoplePage";
-import { AiAssistantPage } from "./pages/AiAssistantPage";
-import { DestinationsPage } from "./pages/DestinationsPage";
-import { DestinationDetailPage } from "./pages/DestinationDetailPage";
-import { CreateTripPage } from "./pages/CreateTripPage";
-import { MyTripsPage } from "./pages/MyTripsPage";
-import { TripDetailPage } from "./pages/TripDetailPage";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { useAuthStore } from "./store/authStore";
 import { UserAvatar } from "./components/UserAvatar";
 import { LogoutAction } from "./components/LogoutAction";
 import { applyTheme, readTheme, type Theme } from "./theme";
+
+// Every page is its own chunk: the shell (nav, theme, session) stays small and
+// a route only downloads the page it shows. The landing page is the exception -
+// it is the first thing a visitor sees, so it is bundled with the shell instead
+// of costing one more round trip. Named exports are kept as they are, so each
+// import maps the module to the default that React.lazy expects.
+import { HomePage } from "./pages/HomePage";
+
+const LoginPage = lazy(() =>
+  import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })),
+);
+const ProfilePage = lazy(() =>
+  import("./pages/ProfilePage").then((module) => ({
+    default: module.ProfilePage,
+  })),
+);
+const MyHomePage = lazy(() =>
+  import("./pages/MyHomePage").then((module) => ({
+    default: module.MyHomePage,
+  })),
+);
+const PublicUserPage = lazy(() =>
+  import("./pages/PublicUserPage").then((module) => ({
+    default: module.PublicUserPage,
+  })),
+);
+const RegisterPage = lazy(() =>
+  import("./pages/RegisterPage").then((module) => ({
+    default: module.RegisterPage,
+  })),
+);
+const PeoplePage = lazy(() =>
+  import("./pages/PeoplePage").then((module) => ({
+    default: module.PeoplePage,
+  })),
+);
+const AiAssistantPage = lazy(() =>
+  import("./pages/AiAssistantPage").then((module) => ({
+    default: module.AiAssistantPage,
+  })),
+);
+const DestinationsPage = lazy(() =>
+  import("./pages/DestinationsPage").then((module) => ({
+    default: module.DestinationsPage,
+  })),
+);
+const DestinationDetailPage = lazy(() =>
+  import("./pages/DestinationDetailPage").then((module) => ({
+    default: module.DestinationDetailPage,
+  })),
+);
+const CreateTripPage = lazy(() =>
+  import("./pages/CreateTripPage").then((module) => ({
+    default: module.CreateTripPage,
+  })),
+);
+const MyTripsPage = lazy(() =>
+  import("./pages/MyTripsPage").then((module) => ({
+    default: module.MyTripsPage,
+  })),
+);
+const TripDetailPage = lazy(() =>
+  import("./pages/TripDetailPage").then((module) => ({
+    default: module.TripDetailPage,
+  })),
+);
 
 function SessionHydrator() {
   const { token, setUser, clearSession } = useAuthStore();
@@ -79,6 +132,22 @@ function SessionHydrator() {
       </button>
     </div>
   ) : null;
+}
+
+// Placeholder while a page chunk is on the wire. Keeping three skeleton bars in
+// the content area means the shell, the sidebar and the footer stay put instead
+// of the layout collapsing and jumping when the page arrives.
+function RouteFallback({ label }: { label: string }) {
+  return (
+    <div className="route-fallback" role="status" aria-label={label}>
+      <span className="route-fallback-bar" aria-hidden="true" />
+      <span className="route-fallback-bar" aria-hidden="true" />
+      <span
+        className="route-fallback-bar route-fallback-bar-short"
+        aria-hidden="true"
+      />
+    </div>
+  );
 }
 
 export default function App() {
@@ -262,24 +331,29 @@ export default function App() {
         </aside>
       )}
       <div className="app-content">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/destinations" element={<DestinationsPage />} />
-          <Route path="/destinations/:id" element={<DestinationDetailPage />} />
-          <Route element={<ProtectedRoute />}>
-            <Route path="/my" element={<MyHomePage />} />
-            <Route path="/trips" element={<MyTripsPage />} />
-            <Route path="/trips/new" element={<CreateTripPage />} />
-            <Route path="/trips/:id" element={<TripDetailPage />} />
-            <Route path="/people" element={<PeoplePage />} />
-            <Route path="/ai" element={<AiAssistantPage key={user?.id} />} />
-            <Route path="/users/:id" element={<PublicUserPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<RouteFallback label={t("routeLoading")} />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/destinations" element={<DestinationsPage />} />
+            <Route
+              path="/destinations/:id"
+              element={<DestinationDetailPage />}
+            />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/my" element={<MyHomePage />} />
+              <Route path="/trips" element={<MyTripsPage />} />
+              <Route path="/trips/new" element={<CreateTripPage />} />
+              <Route path="/trips/:id" element={<TripDetailPage />} />
+              <Route path="/people" element={<PeoplePage />} />
+              <Route path="/ai" element={<AiAssistantPage key={user?.id} />} />
+              <Route path="/users/:id" element={<PublicUserPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
         <footer className="app-footer">
           <span>© 2026 MIN-roamer</span>
           <span>{t("brandTagline")}</span>

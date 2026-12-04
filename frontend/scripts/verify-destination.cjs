@@ -116,6 +116,9 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
     // 5. Detail page
     await page.locator('a[href="/destinations/sanfang-qixiang"]').click();
     await page.waitForURL("**/destinations/sanfang-qixiang");
+    // Pages load as their own chunk, so the detail content can arrive one frame
+    // after the URL changes; wait for the facts list instead of reading it cold.
+    await page.locator(".destination-facts dt").first().waitFor({ timeout: 15000 });
     // #60 removed the coordinate row, so pin the fact labels instead of a total count.
     const factLabels = await page.locator(".destination-facts dt").allInnerTexts();
     for (const label of ["地址", "开放时间", "门票", "建议时长", "最佳季节"]) {
