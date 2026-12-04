@@ -78,13 +78,18 @@ const TWO_DAY = [
     const stamp = Date.now().toString().slice(-8);
     const account = { username: `map${stamp}`, email: `map${stamp}@example.com`, password: "Passw0rd!23" };
 
-    await page.goto(`${base}/register`, { waitUntil: "networkidle" });
-    await page.getByLabel("用户名", { exact: true }).fill(account.username);
-    await page.getByLabel("邮箱", { exact: true }).fill(account.email);
-    await page.getByLabel("密码", { exact: true }).fill(account.password);
-    await page.getByLabel("确认密码", { exact: true }).fill(account.password);
-    await page.locator("form .button-primary").click();
-    await page.waitForURL((url) => !url.pathname.startsWith("/register"), { timeout: 20000 });
+    await page.goto(base, { waitUntil: "networkidle" });
+    const session = await page.evaluate(async (input) => {
+      const response = await fetch("/api/v1/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      const payload = await response.json();
+      if (payload.code !== 0) throw new Error(payload.message);
+      return payload.data;
+    }, account);
+    await page.evaluate((token) => sessionStorage.setItem("min-roamer.token", token), session.token);
 
     const oneDayId = await seedTrip("地图一日路线", ONE_DAY.map((destinationId) => ({ destinationId, dayIndex: 0 })));
     const twoDayId = await seedTrip("地图两日路线", TWO_DAY);
@@ -226,6 +231,27 @@ const TWO_DAY = [
     await page.screenshot({ path: path.join(output, "04b-empty-map-overlay-dark.png"), fullPage: true });
     await page.getByRole("button", { name: "浅色", exact: true }).click();
     await page.waitForTimeout(400);
+
+    // 6c. Empty plans retain both ways of adding the first stop: the visible
+    // CTA and the map's interactive + markers. This protects the Issue #63
+    // entry point as well as the map-planning affordance.
+    assert.equal(
+      await page.getByRole("button", { name: "添加地点", exact: true }).count(),
+      1,
+      "an editable empty plan exposes an add-place CTA",
+    );
+    assert.equal(
+      await page.locator(".trip-map-candidate.leaflet-interactive").count(),
+      9,
+      "all candidate markers in an empty plan are interactive",
+    );
+    await page.getByRole("button", { name: "添加地点", exact: true }).click();
+    await page.locator(".trip-map-marker").waitFor({ timeout: 20000 });
+    assert.equal(
+      await page.locator(".trip-map-marker").count(),
+      1,
+      "the empty-plan CTA adds its selected place to day one",
+    );
 
     // 7. Narrow screens stack the list above the map and never scroll sideways.
     await page.goto(`${base}/trips/${twoDayId}`, { waitUntil: "networkidle" });
