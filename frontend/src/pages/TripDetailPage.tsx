@@ -534,6 +534,8 @@ function TripPlacesPanel({
               }
               editable={editable}
               label={t("tripMapLabel")}
+              enterFullscreenLabel={t("tripMapEnterFullscreen")}
+              exitFullscreenLabel={t("tripMapExitFullscreen")}
             />
           </Suspense>
           {dayTargets}
@@ -585,6 +587,8 @@ function TripPlacesPanel({
                 void moveToPosition(placeId, dayIndex, position)
               }
               label={t("tripMapLabel")}
+              enterFullscreenLabel={t("tripMapEnterFullscreen")}
+              exitFullscreenLabel={t("tripMapExitFullscreen")}
             />
           </Suspense>
           {dayTargets}
