@@ -40,6 +40,7 @@ interface TripMapProps {
   onSelect: (placeId: number) => void;
   onAddCandidate?: (destinationId: string) => void;
   onDropDay?: (placeId: number, dayIndex: number) => void;
+  onDropPosition?: (placeId: number, dayIndex: number, position: number) => void;
   editable?: boolean;
   label: string;
 }
@@ -51,6 +52,7 @@ export function TripMap({
   onSelect,
   onAddCandidate,
   onDropDay,
+  onDropPosition,
   editable = false,
   label,
 }: TripMapProps) {
@@ -64,6 +66,8 @@ export function TripMap({
   onAddCandidateRef.current = onAddCandidate;
   const onDropDayRef = useRef(onDropDay);
   onDropDayRef.current = onDropDay;
+  const onDropPositionRef = useRef(onDropPosition);
+  onDropPositionRef.current = onDropPosition;
   const dragPointerRef = useRef<{ x: number; y: number } | null>(null);
 
   // The map instance lives for the whole lifetime of the component; only the
@@ -185,10 +189,11 @@ export function TripMap({
           });
           marker.on("dragend", () => {
             const pointer = dragPointerRef.current;
+            const layout = holderRef.current?.closest(".trip-places-layout");
             const target =
               pointer &&
               Array.from(
-                holderRef.current?.parentElement?.querySelectorAll<HTMLElement>(
+                layout?.querySelectorAll<HTMLElement>(
                   "[data-trip-map-day]",
                 ) ?? [],
               ).find((element) => {
@@ -200,12 +205,23 @@ export function TripMap({
                   pointer.y <= rect.bottom
                 );
               });
-            const dayIndex =
-              target && holderRef.current?.parentElement?.contains(target)
-                ? Number(target.dataset.tripMapDay)
-                : NaN;
+            const dayIndex = target ? Number(target.dataset.tripMapDay) : NaN;
+            const position = target?.dataset.tripMapPosition;
             marker.setLatLng([point.lat, point.lng]);
-            if (Number.isInteger(dayIndex) && dayIndex !== point.dayIndex) {
+            if (!Number.isInteger(dayIndex)) return;
+            if (position !== undefined) {
+              const dropPosition = Number(position);
+              if (
+                Number.isInteger(dropPosition) &&
+                (dayIndex !== point.dayIndex || dropPosition !== point.order - 1)
+              ) {
+                onDropPositionRef.current?.(
+                  point.placeId,
+                  dayIndex,
+                  dropPosition,
+                );
+              }
+            } else if (dayIndex !== point.dayIndex) {
               onDropDayRef.current?.(point.placeId, dayIndex);
             }
           });

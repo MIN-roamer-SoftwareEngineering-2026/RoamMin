@@ -322,6 +322,28 @@ function TripPlacesPanel({
     if (!(await places.moveTo(placeId, dayIndex, position))) setMoveError(true);
   }
 
+  async function moveToPosition(
+    placeId: number,
+    dayIndex: number,
+    requestedPosition: number,
+  ) {
+    if (busy || !editable) return;
+    const currentDay = days.find((day) =>
+      day.places.some((place) => place.id === placeId),
+    );
+    if (!currentDay) return;
+    const currentPosition = [...currentDay.places]
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+      .findIndex((place) => place.id === placeId);
+    const position =
+      currentDay.dayIndex === dayIndex && currentPosition < requestedPosition
+        ? requestedPosition - 1
+        : requestedPosition;
+    if (currentDay.dayIndex === dayIndex && currentPosition === position) return;
+    setMoveError(false);
+    if (!(await places.moveTo(placeId, dayIndex, position))) setMoveError(true);
+  }
+
   async function addOnMap(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !editable || occupiedDestinationIds.has(destinationId)) return;
@@ -559,6 +581,9 @@ function TripPlacesPanel({
               onDropDay={(placeId, dayIndex) =>
                 void moveToDay(placeId, dayIndex)
               }
+              onDropPosition={(placeId, dayIndex, position) =>
+                void moveToPosition(placeId, dayIndex, position)
+              }
               label={t("tripMapLabel")}
             />
           </Suspense>
@@ -604,6 +629,8 @@ function TripPlacesPanel({
                   <li key={row.placeId}>
                     <button
                       type="button"
+                      data-trip-map-day={day.dayIndex}
+                      data-trip-map-position={row.order - 1}
                       className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
                       aria-pressed={row.placeId === selectedPlaceId}
                       onClick={() => onSelect(row.placeId)}
@@ -630,6 +657,14 @@ function TripPlacesPanel({
                     </button>
                   </li>
                 ))}
+                {editable && !failed ? (
+                  <li
+                    className="trip-route-drop-zone"
+                    data-trip-map-day={day.dayIndex}
+                    data-trip-map-position={day.rows.length}
+                    aria-hidden="true"
+                  />
+                ) : null}
               </ul>
             </li>
           ))}
