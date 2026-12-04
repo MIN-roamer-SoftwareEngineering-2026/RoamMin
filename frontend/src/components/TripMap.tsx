@@ -1,6 +1,7 @@
 // Trip map (Leaflet + OpenStreetMap, no key). The page owns selection and writes.
 
-import { useEffect, useRef } from "react";
+import { ArrowsInSimple, ArrowsOutSimple } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { tripDayColor } from "./trip-map-palette";
@@ -43,6 +44,8 @@ interface TripMapProps {
   onDropPosition?: (placeId: number, dayIndex: number, position: number) => void;
   editable?: boolean;
   label: string;
+  enterFullscreenLabel: string;
+  exitFullscreenLabel: string;
 }
 
 export function TripMap({
@@ -55,7 +58,10 @@ export function TripMap({
   onDropPosition,
   editable = false,
   label,
+  enterFullscreenLabel,
+  exitFullscreenLabel,
 }: TripMapProps) {
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const holderRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -69,6 +75,17 @@ export function TripMap({
   const onDropPositionRef = useRef(onDropPosition);
   onDropPositionRef.current = onDropPosition;
   const dragPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleFullscreen = async () => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    if (document.fullscreenElement === frame) {
+      await document.exitFullscreen();
+    } else {
+      await frame.requestFullscreen();
+    }
+  };
 
   // The map instance lives for the whole lifetime of the component; only the
   // marker/polyline layer is rebuilt when the plan changes.
@@ -92,7 +109,12 @@ export function TripMap({
     const trackPointer = (event: PointerEvent) => {
       dragPointerRef.current = { x: event.clientX, y: event.clientY };
     };
+    const enableWheelZoom = () => map.scrollWheelZoom.enable();
+    const disableWheelZoom = () => map.scrollWheelZoom.disable();
     document.addEventListener("pointermove", trackPointer);
+    holder.addEventListener("pointerdown", enableWheelZoom);
+    holder.addEventListener("mouseleave", disableWheelZoom);
+    holder.addEventListener("blur", disableWheelZoom);
 
     // The card is laid out after the first paint, so Leaflet's initial size is stale.
     const frame = requestAnimationFrame(() => map.invalidateSize());
@@ -106,11 +128,24 @@ export function TripMap({
       cancelAnimationFrame(frame);
       observer?.disconnect();
       document.removeEventListener("pointermove", trackPointer);
+      holder.removeEventListener("pointerdown", enableWheelZoom);
+      holder.removeEventListener("mouseleave", disableWheelZoom);
+      holder.removeEventListener("blur", disableWheelZoom);
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
       markers.clear();
     };
+  }, []);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      const fullscreen = document.fullscreenElement === frameRef.current;
+      setIsFullscreen(fullscreen);
+      requestAnimationFrame(() => mapRef.current?.invalidateSize());
+    };
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
 
   useEffect(() => {
@@ -257,11 +292,27 @@ export function TripMap({
   }, [days, selectedPlaceId]);
 
   return (
-    <div
-      className="trip-map"
-      ref={holderRef}
-      role="region"
-      aria-label={label}
-    />
+    <div className="trip-map-frame" ref={frameRef}>
+      <div
+        className="trip-map"
+        ref={holderRef}
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+      />
+      <button
+        className="trip-map-expand"
+        type="button"
+        onClick={() => void toggleFullscreen()}
+        aria-label={isFullscreen ? exitFullscreenLabel : enterFullscreenLabel}
+        title={isFullscreen ? exitFullscreenLabel : enterFullscreenLabel}
+      >
+        {isFullscreen ? (
+          <ArrowsInSimple size={18} aria-hidden="true" />
+        ) : (
+          <ArrowsOutSimple size={18} aria-hidden="true" />
+        )}
+      </button>
+    </div>
   );
 }
