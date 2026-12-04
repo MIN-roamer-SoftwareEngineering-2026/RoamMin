@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import {
   ArrowLeft,
   CalendarBlank,
@@ -11,7 +19,11 @@ import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
 import { tripDayColor } from "../components/trip-map-palette";
-import type { TripMapDay, TripMapPoint } from "../components/TripMap";
+import type {
+  TripMapCandidate,
+  TripMapDay,
+  TripMapPoint,
+} from "../components/TripMap";
 import { UserAvatar } from "../components/UserAvatar";
 import { DESTINATION_SAMPLES } from "../data/destinations";
 import { distanceKm, formatDistance } from "../data/distance";
@@ -24,7 +36,9 @@ import "../trips.css";
 // Leaflet is ~140 kB; only the trip detail page needs it, so it loads on demand
 // instead of riding along in the main bundle.
 const TripMap = lazy(() =>
-  import("../components/TripMap").then((module) => ({ default: module.TripMap })),
+  import("../components/TripMap").then((module) => ({
+    default: module.TripMap,
+  })),
 );
 
 type DetailState =
@@ -49,6 +63,8 @@ export function TripDetailPage() {
 
 function TripDetail({ tripId }: { tripId: number | null }) {
   const { t } = useTranslation();
+  const userId = useAuthStore((current) => current.user?.id);
+  const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<DetailState>({
     status: tripId === null ? "unavailable" : "loading",
@@ -64,7 +80,10 @@ function TripDetail({ tripId }: { tripId: number | null }) {
     // Read by URL ID, not navigation state, so deep links and reloads work.
     // The plan loads through its own hook: if it fails the page still renders,
     // with an empty plan and a note, instead of failing the whole detail view.
-    void Promise.all([socialApi.tripDetail(tripId), socialApi.tripMembers(tripId)])
+    void Promise.all([
+      socialApi.tripDetail(tripId),
+      socialApi.tripMembers(tripId),
+    ])
       .then(([trip, members]) => {
         if (active) setState({ status: "ready", trip, members });
       })
@@ -174,7 +193,13 @@ function TripDetail({ tripId }: { tripId: number | null }) {
             {t("tripPlaces")}
             <TripPlaceCount days={places.days} />
           </h2>
-          <TripPlacesPanel days={places.days} failed={places.failed} />
+          <TripPlacesPanel
+            trip={trip}
+            places={places}
+            selectedPlaceId={selectedPlaceId}
+            onSelect={setSelectedPlaceId}
+            editable={trip.ownerId === userId}
+          />
         </section>
         <section
           className="trip-detail-card"
@@ -247,15 +272,178 @@ interface RouteDay {
  * without a marker rather than placed at a guessed position.
  */
 function TripPlacesPanel({
-  days,
-  failed,
+  trip,
+  places,
+  selectedPlaceId,
+  onSelect,
+  editable,
 }: {
-  days: TripPlaceDay[];
-  failed: boolean;
+  trip: Trip;
+  places: ReturnType<typeof useTripPlaces>;
+  selectedPlaceId: number | null;
+  onSelect: (placeId: number | null) => void;
+  editable: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage === "en" ? "en" : "zh";
-  const [selectedPlaceId, setSelectedPlaceId] = useState<number | null>(null);
+  const [moveError, setMoveError] = useState(false);
+  const [destinationId, setDestinationId] = useState(DESTINATION_SAMPLES[0].id);
+  const [addDayIndex, setAddDayIndex] = useState(0);
+  const { days, failed, busy } = places;
+  const canEditMap = editable && !busy && !failed;
+  const occupiedDestinationIds = useMemo(
+    () =>
+      new Set(
+        days.flatMap((day) => day.places.map((place) => place.destinationId)),
+      ),
+    [days],
+  );
+  const tripDays =
+    trip.startDate && trip.endDate
+      ? Math.floor(
+          (Date.parse(trip.endDate) - Date.parse(trip.startDate)) / 86400000,
+        ) + 1
+      : 1;
+  const dayCount = Math.min(
+    365,
+    Math.max(1, tripDays, ...days.map((day) => day.dayIndex + 2)),
+  );
+  const targetDays = Array.from({ length: dayCount }, (_, index) => index);
+
+  async function moveToDay(placeId: number, dayIndex: number) {
+    if (busy || !editable) return;
+    const currentDay = days.find((day) =>
+      day.places.some((place) => place.id === placeId),
+    );
+    if (!currentDay || currentDay.dayIndex === dayIndex) return;
+    setMoveError(false);
+    const position =
+      days.find((day) => day.dayIndex === dayIndex)?.places.length ?? 0;
+    if (!(await places.moveTo(placeId, dayIndex, position))) setMoveError(true);
+  }
+
+  async function moveToPosition(
+    placeId: number,
+    dayIndex: number,
+    requestedPosition: number,
+  ) {
+    if (busy || !editable) return;
+    const currentDay = days.find((day) =>
+      day.places.some((place) => place.id === placeId),
+    );
+    if (!currentDay) return;
+    const currentPosition = [...currentDay.places]
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+      .findIndex((place) => place.id === placeId);
+    const position =
+      currentDay.dayIndex === dayIndex && currentPosition < requestedPosition
+        ? requestedPosition - 1
+        : requestedPosition;
+    if (currentDay.dayIndex === dayIndex && currentPosition === position) return;
+    setMoveError(false);
+    if (!(await places.moveTo(placeId, dayIndex, position))) setMoveError(true);
+  }
+
+  async function addOnMap(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !editable || occupiedDestinationIds.has(destinationId)) return;
+    setMoveError(false);
+    if (!(await places.add(destinationId, addDayIndex))) setMoveError(true);
+  }
+
+  async function addCandidateOnMap(candidateId: string) {
+    if (busy || !editable) return;
+    setMoveError(false);
+    if (!(await places.add(candidateId, addDayIndex))) setMoveError(true);
+  }
+
+  async function removeOnMap() {
+    if (busy || !editable || selectedPlaceId === null) return;
+    setMoveError(false);
+    if (await places.remove(selectedPlaceId)) onSelect(null);
+    else setMoveError(true);
+  }
+
+  const mapControls =
+    editable && !failed ? (
+      <form
+        className="trip-map-controls"
+        onSubmit={(event) => void addOnMap(event)}
+      >
+        <label>
+          {t("tripMapPickPlace")}
+          <select
+            value={destinationId}
+            disabled={busy}
+            onChange={(event) => setDestinationId(event.target.value)}
+          >
+            {DESTINATION_SAMPLES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name[language]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("tripMapPickDay")}
+          <select
+            value={addDayIndex}
+            disabled={busy}
+            onChange={(event) => setAddDayIndex(Number(event.target.value))}
+          >
+            {targetDays.map((dayIndex) => (
+              <option key={dayIndex} value={dayIndex}>
+                {t("tripDayLabel", { n: dayIndex + 1 })}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="submit"
+          disabled={busy || occupiedDestinationIds.has(destinationId)}
+        >
+          {t("tripMapAdd")}
+        </button>
+        <button
+          type="button"
+          disabled={busy || selectedPlaceId === null}
+          onClick={() => void removeOnMap()}
+        >
+          {t("tripMapRemove")}
+        </button>
+        {canEditMap &&
+          occupiedDestinationIds.size < DESTINATION_SAMPLES.length && (
+            <span className="trip-map-candidate-hint">
+              {t("tripMapCandidateHint")}
+            </span>
+          )}
+      </form>
+    ) : null;
+
+  const dayTargets =
+    editable && !failed ? (
+      <div
+        className="trip-map-day-targets"
+        role="group"
+        aria-label={t("tripMapMoveDay")}
+      >
+        {targetDays.map((dayIndex) => (
+          <button
+            key={dayIndex}
+            type="button"
+            data-trip-map-day={dayIndex}
+            disabled={busy || selectedPlaceId === null}
+            onClick={() =>
+              selectedPlaceId !== null &&
+              void moveToDay(selectedPlaceId, dayIndex)
+            }
+            aria-label={t("tripMapMoveToDay", { n: dayIndex + 1 })}
+          >
+            {t("tripDayLabel", { n: dayIndex + 1 })}
+          </button>
+        ))}
+      </div>
+    ) : null;
 
   const routeDays = useMemo<RouteDay[]>(() => {
     const samples = new Map(DESTINATION_SAMPLES.map((item) => [item.id, item]));
@@ -278,7 +466,10 @@ function TripPlacesPanel({
         if (located.length > 1) {
           km = 0;
           for (let index = 1; index < located.length; index += 1) {
-            km += distanceKm(located[index - 1].coords!, located[index].coords!);
+            km += distanceKm(
+              located[index - 1].coords!,
+              located[index].coords!,
+            );
           }
         }
         return { dayIndex: day.dayIndex, rows, km };
@@ -309,6 +500,19 @@ function TripPlacesPanel({
     [routeDays],
   );
 
+  const mapCandidates = useMemo<TripMapCandidate[]>(
+    () =>
+      DESTINATION_SAMPLES.filter(
+        (sample) => !occupiedDestinationIds.has(sample.id),
+      ).map((sample) => ({
+        destinationId: sample.id,
+        label: sample.name[language],
+        lat: sample.coords.lat,
+        lng: sample.coords.lng,
+      })),
+    [language, occupiedDestinationIds],
+  );
+
   if (routeDays.length === 0) {
     return (
       <div className="trip-places-layout">
@@ -322,14 +526,28 @@ function TripPlacesPanel({
           >
             <TripMap
               days={[]}
+              candidates={canEditMap ? mapCandidates : []}
               selectedPlaceId={null}
               onSelect={() => undefined}
+              onAddCandidate={(destinationId) =>
+                void addCandidateOnMap(destinationId)
+              }
+              editable={editable}
               label={t("tripMapLabel")}
             />
           </Suspense>
+          {dayTargets}
+          {mapControls}
+          {moveError && (
+            <p className="trip-map-error" role="alert">
+              {t("tripMapMoveFailed")}
+            </p>
+          )}
           <div className="trip-places-overlay">
             <MapPin size={28} weight="duotone" aria-hidden="true" />
-            <p>{failed ? t("tripPlacesLoadFailed") : t("tripPlacesPlaceholder")}</p>
+            <p>
+              {failed ? t("tripPlacesLoadFailed") : t("tripPlacesPlaceholder")}
+            </p>
           </div>
         </div>
         <div className="trip-route-panel">
@@ -353,11 +571,29 @@ function TripPlacesPanel({
           >
             <TripMap
               days={mapDays}
+              candidates={canEditMap ? mapCandidates : []}
               selectedPlaceId={selectedPlaceId}
-              onSelect={setSelectedPlaceId}
+              onSelect={onSelect}
+              onAddCandidate={(destinationId) =>
+                void addCandidateOnMap(destinationId)
+              }
+              editable={editable}
+              onDropDay={(placeId, dayIndex) =>
+                void moveToDay(placeId, dayIndex)
+              }
+              onDropPosition={(placeId, dayIndex, position) =>
+                void moveToPosition(placeId, dayIndex, position)
+              }
               label={t("tripMapLabel")}
             />
           </Suspense>
+          {dayTargets}
+          {mapControls}
+          {moveError && (
+            <p className="trip-map-error" role="alert">
+              {t("tripMapMoveFailed")}
+            </p>
+          )}
         </div>
       ) : (
         <div className="trip-places-placeholder">
@@ -373,7 +609,11 @@ function TripPlacesPanel({
               <p className="trip-route-day-head">
                 <span
                   className="trip-route-swatch"
-                  style={{ "--pin-color": tripDayColor(day.dayIndex) } as CSSProperties}
+                  style={
+                    {
+                      "--pin-color": tripDayColor(day.dayIndex),
+                    } as CSSProperties
+                  }
                   aria-hidden="true"
                 />
                 <strong>{t("tripDayLabel", { n: day.dayIndex + 1 })}</strong>
@@ -389,13 +629,19 @@ function TripPlacesPanel({
                   <li key={row.placeId}>
                     <button
                       type="button"
+                      data-trip-map-day={day.dayIndex}
+                      data-trip-map-position={row.order - 1}
                       className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
                       aria-pressed={row.placeId === selectedPlaceId}
-                      onClick={() => setSelectedPlaceId(row.placeId)}
+                      onClick={() => onSelect(row.placeId)}
                     >
                       <span
                         className="trip-route-number"
-                        style={{ "--pin-color": tripDayColor(day.dayIndex) } as CSSProperties}
+                        style={
+                          {
+                            "--pin-color": tripDayColor(day.dayIndex),
+                          } as CSSProperties
+                        }
                       >
                         {row.order}
                       </span>
@@ -404,11 +650,21 @@ function TripPlacesPanel({
                         {row.district ? <small>{row.district}</small> : null}
                       </span>
                       {row.coords ? null : (
-                        <span className="trip-route-flag">{t("tripPlaceNoCoords")}</span>
+                        <span className="trip-route-flag">
+                          {t("tripPlaceNoCoords")}
+                        </span>
                       )}
                     </button>
                   </li>
                 ))}
+                {editable && !failed ? (
+                  <li
+                    className="trip-route-drop-zone"
+                    data-trip-map-day={day.dayIndex}
+                    data-trip-map-position={day.rows.length}
+                    aria-hidden="true"
+                  />
+                ) : null}
               </ul>
             </li>
           ))}

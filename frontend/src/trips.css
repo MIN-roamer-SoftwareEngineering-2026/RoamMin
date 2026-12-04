@@ -47,18 +47,86 @@
   color: var(--text);
   font: inherit;
 }
-.destination-picker { position: relative; }
-.form-row > .destination-picker { flex: 1; min-width: 0; }
-.destination-picker input { width: 100%; padding-right: 42px; }
-.destination-picker-toggle { position: absolute; top: 1px; right: 1px; display: grid; width: 40px; height: calc(100% - 2px); place-items: center; border: 0; border-left: 1px solid var(--line-strong); border-radius: 0 5px 5px 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
-.destination-picker-toggle:hover { background: var(--field-bg); color: var(--text); }
-.destination-picker-options { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; left: 0; max-height: 264px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); box-shadow: 0 10px 22px rgb(20 31 49 / 14%); }
-.destination-picker-options button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font: inherit; text-align: left; }
-.destination-picker-options button:last-child { border-bottom: 0; }
-.destination-picker-options button:hover, .destination-picker-options button.is-active { background: var(--field-bg); }
-.destination-picker-options strong, .destination-picker-options small { display: block; }
-.destination-picker-options small { margin-top: 2px; color: var(--text-secondary); font-size: 0.75rem; font-weight: 500; }
-.destination-picker-empty { margin: 0; padding: 12px; color: var(--text-secondary); font-size: 0.875rem; }
+.destination-picker {
+  position: relative;
+}
+.form-row > .destination-picker {
+  flex: 1;
+  min-width: 0;
+}
+.destination-picker input {
+  width: 100%;
+  padding-right: 42px;
+}
+.destination-picker-toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  width: 40px;
+  height: calc(100% - 2px);
+  place-items: center;
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  border-radius: 0 5px 5px 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.destination-picker-toggle:hover {
+  background: var(--field-bg);
+  color: var(--text);
+}
+.destination-picker-options {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 264px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 10px 22px rgb(20 31 49 / 14%);
+}
+.destination-picker-options button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.destination-picker-options button:last-child {
+  border-bottom: 0;
+}
+.destination-picker-options button:hover,
+.destination-picker-options button.is-active {
+  background: var(--field-bg);
+}
+.destination-picker-options strong,
+.destination-picker-options small {
+  display: block;
+}
+.destination-picker-options small {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.destination-picker-empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
 .trip-date-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -263,6 +331,119 @@
   z-index: 0;
   isolation: isolate;
   min-width: 0;
+}
+.trip-map-day-targets {
+  position: absolute;
+  z-index: 1000;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  max-width: min(66%, 300px);
+  max-height: 45%;
+  overflow-y: auto;
+}
+.trip-map-day-targets button {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  box-shadow: 0 2px 7px rgb(0 0 0 / 15%);
+}
+.trip-map-day-targets button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.trip-map-day-targets button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.trip-map-controls {
+  position: absolute;
+  z-index: 1000;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 15%);
+}
+.trip-map-controls label {
+  display: grid;
+  flex: 1 1 105px;
+  min-width: 0;
+  gap: 3px;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+.trip-map-controls select,
+.trip-map-controls button {
+  max-width: 100%;
+  min-height: 34px;
+  padding: 4px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--field-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+}
+.trip-map-controls button {
+  cursor: pointer;
+}
+.trip-map-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.trip-map-candidate-hint {
+  flex: 1 1 100%;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+.trip-map-error {
+  position: absolute;
+  z-index: 1001;
+  right: 10px;
+  bottom: 82px;
+  max-width: 70%;
+  padding: 6px;
+  background: var(--surface);
+}
+.trip-map-marker.leaflet-marker-draggable {
+  cursor: grab;
+}
+.trip-map-marker.leaflet-marker-dragging {
+  cursor: grabbing;
+}
+.trip-map-candidate {
+  background: transparent;
+  border: 0;
+}
+.trip-map-candidate-pin {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 22%);
 }
 .trip-map {
   height: 400px;
@@ -484,6 +665,22 @@
     width: 22px;
     height: 22px;
     font-size: 10px;
+  }
+  .trip-map-controls {
+    position: static;
+    margin-top: 8px;
+  }
+  .trip-map-shell {
+    display: grid;
+  }
+  .trip-map-shell .trip-map-controls {
+    grid-row: 2;
+  }
+  .trip-map-shell .trip-map-error {
+    position: static;
+    grid-row: 3;
+    max-width: none;
+    margin: 8px 0 0;
   }
   .trip-list-actions {
     justify-items: start;

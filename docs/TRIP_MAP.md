@@ -26,19 +26,19 @@ stop at a guessed position.
 
 ## Behaviour
 
-| Concern | Behaviour |
-| --- | --- |
-| Markers | One `divIcon` per stop, numbered by its position inside the day, tinted with the day colour |
-| Routes | One `L.polyline` per day, drawn in `sortOrder`; a day with a single stop draws no line |
-| Colours | Five mid-tone colours, reused from day 5 onwards (`trip-map-palette.ts`) |
-| Selection | Marker click opens its tooltip and highlights the matching row; row click highlights the marker and pans to it if it is off screen |
-| Day summary | Each day head shows its stop count and the straight-line total (`haversine`, same helper as the nearby block), omitted when fewer than two stops have coordinates |
-| Viewport | `fitBounds` over every stop with 40px padding, capped at zoom 14; a single stop centres at zoom 14 |
-| Empty trip | Since #97 the map still renders on the Fuzhou centre with a theme-aware veil and the hint on top, so the page reads as a map even with no stops; the scope of the veil switched to a light one in the light theme so the hint stays readable |
-| Places request fails | The rest of the page still renders; the plan area shows the placeholder with a load-failure hint |
-| Themes | The light and dark themes share the layout; the dark theme inverts the OSM tile pane only, markers, routes and controls keep their colours |
-| Z-index | The map sits inside `.trip-map-shell { z-index: 0; isolation: isolate }`, so Leaflet's 400–800 panes cannot climb over the sticky header or the side navigation |
-| Bundle | `TripMap` is `React.lazy`-loaded, so Leaflet (~150 kB) never enters the main bundle |
+| Concern              | Behaviour                                                                                                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Markers              | One `divIcon` per stop, numbered by its position inside the day, tinted with the day colour                                                                                                                                                  |
+| Routes               | One `L.polyline` per day, drawn in `sortOrder`; a day with a single stop draws no line                                                                                                                                                       |
+| Colours              | Five mid-tone colours, reused from day 5 onwards (`trip-map-palette.ts`)                                                                                                                                                                     |
+| Selection            | Marker click opens its tooltip and highlights the matching row; row click highlights the marker and pans to it if it is off screen                                                                                                           |
+| Day summary          | Each day head shows its stop count and the straight-line total (`haversine`, same helper as the nearby block), omitted when fewer than two stops have coordinates                                                                            |
+| Viewport             | `fitBounds` over every stop with 40px padding, capped at zoom 14; a single stop centres at zoom 14                                                                                                                                           |
+| Empty trip           | Since #97 the map still renders on the Fuzhou centre with a theme-aware veil and the hint on top, so the page reads as a map even with no stops; the scope of the veil switched to a light one in the light theme so the hint stays readable |
+| Places request fails | The rest of the page still renders; the plan area shows the placeholder with a load-failure hint                                                                                                                                             |
+| Themes               | The light and dark themes share the layout; the dark theme inverts the OSM tile pane only, markers, routes and controls keep their colours                                                                                                   |
+| Z-index              | The map sits inside `.trip-map-shell { z-index: 0; isolation: isolate }`, so Leaflet's 400–800 panes cannot climb over the sticky header or the side navigation                                                                              |
+| Bundle               | `TripMap` is `React.lazy`-loaded, so Leaflet (~150 kB) never enters the main bundle                                                                                                                                                          |
 
 ## File layout
 
@@ -103,3 +103,14 @@ verify-trip-map.cjs   green
 - Real road routing; lines are straight segments between sample coordinates
 - Marker clustering — at city zoom two nearby stops can overlap
 - Offline tiles; the map needs network access to `tile.openstreetmap.org`
+
+## Beta map planning
+
+On a trip owned by the current user, the map controls add a sampled destination
+to a chosen day with `useTripPlaces.add`, and remove the selected stop with
+`useTripPlaces.remove`. Select a marker (or route row) and use the day targets
+over the map, or drag a marker onto one of those targets. Both move interactions
+call `useTripPlaces.moveTo` and append the stop to the chosen day. The hook
+reloads the authoritative plan for the map and route list. Members can select
+markers but cannot edit them. Map coordinates remain sample locations, not
+user-editable stops.
