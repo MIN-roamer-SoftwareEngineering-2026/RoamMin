@@ -62,6 +62,53 @@ confirms that the frontend reached the backend. The endpoint requires a signed-i
 
 The production profile uses MySQL 8. See the [database and deployment runbook](docs/BETA_DATABASE.md).
 
+## Backend environment variables
+
+Set these in the environment that starts the backend. For a local H2 run with registration and login, only `JWT_SECRET` is required. Restart the backend after changing its environment.
+
+| Variable | When to set it | Value or default |
+| --- | --- | --- |
+| `JWT_SECRET` | Every backend run | Use a signing key such as the one generated in [Backend](#backend). Keep the same key across restarts if existing tokens should remain valid. |
+| `SPRING_PROFILES_ACTIVE` | MySQL deployment | Set to `prod` to load the MySQL configuration. Leave unset for the default local H2 setup. |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | With the `prod` profile | MySQL JDBC URL, database username and password. See the [database runbook](docs/BETA_DATABASE.md). |
+| `DB_SCHEMA_MODE` | Optional with `prod` | Defaults to `update`. Use `validate` when the schema has already been prepared. |
+| `DASHSCOPE_API_KEY` | Live AI features | Provider API key. Keep it on the backend. |
+| `QWEN_ENDPOINT`, `QWEN_MODEL` | Live AI features | Provider endpoint and model identifier. Both default to empty. See the [AI setup guide](docs/AI_ASSISTANT.md). |
+| `QWEN_TIMEOUT` | Optional for AI requests | Provider request timeout. Defaults to `45s`. |
+
+## Troubleshooting
+
+### H2 reports that the database is already in use
+
+The default H2 database is a file under `backend/data/`. Check whether another backend or database client has that same file open. If the running backend is the one you need, use it. Otherwise close the connection or press `Ctrl+C` in that backend's terminal, then start the intended backend once from its `backend` directory. Keep the existing data files.
+
+### Port 5173 or 8080 is already in use
+
+To identify the listener on Windows, run this in a separate PowerShell window.
+
+```powershell
+Get-NetTCPConnection -State Listen -LocalPort 5173,8080 -ErrorAction SilentlyContinue |
+    Select-Object LocalPort, OwningProcess
+```
+
+If the listener belongs to an older checkout, press `Ctrl+C` in its own terminal. To serve the intended checkout on exactly port `5173`, run `npm.cmd run dev -- --port 5173 --strictPort` in its `frontend` directory. The Vite proxy expects the backend on `8080`. Repeat [Verify the connection](#verify-the-connection) using the frontend URL you opened.
+
+### Vite reports `EBUSY` while watching files on Windows
+
+The Vite configuration already enables polling. Note the path in the error. Stop duplicate dev servers for that checkout and close any program holding the reported file, then restart `npm.cmd run dev` from `frontend`. If the file is in a synced directory and the error persists, try a checkout in an ordinary local folder.
+
+### The app works but the AI assistant returns `503`
+
+One possible cause is missing provider configuration. In the PowerShell window used to launch the backend, check whether these values are present without displaying the credentials.
+
+```powershell
+[bool]$env:DASHSCOPE_API_KEY
+[bool]$env:QWEN_ENDPOINT
+[bool]$env:QWEN_MODEL
+```
+
+If any result is `False`, set the missing value using the [AI setup guide](docs/AI_ASSISTANT.md), restart the backend in that window, and retry while signed in. If all three are present and the error persists, check the backend log and provider availability.
+
 ## Current scope
 
 - Authentication: register, login, current user, logout on the client
