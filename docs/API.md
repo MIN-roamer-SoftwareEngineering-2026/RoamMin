@@ -91,6 +91,92 @@ Manage the signed-in user's saved public trips.
 
 Manage the signed-in user's buddy posts. Creating a post accepts `title`, `destination`, optional `travelDate`, and `description`.
 
+## Trip expenses
+
+Both endpoints require a bearer token. The owner and invited members can read and add expenses. An authenticated user outside the trip receives `404` (`Trip not found`), even if the trip is public. A missing trip also returns `404`. Requests without a token return `401`.
+
+### POST /trips/{tripId}/expenses
+
+Add an expense. Send a nonblank `title` (up to 100 characters), `amount_cents` as a positive JSON integer (1–2147483647), a `category` (`transport`, `lodging`, `food`, `ticket`, `shopping`, or `other`), and a `date` in YYYY-MM-DD format. An optional `note` can contain up to 500 characters. For example, 28.50 yuan is 2850 cents. Invalid input returns `400`.
+
+Request:
+
+```json
+{"title":"Ferry tickets","amount_cents":2850,"category":"transport","date":"2026-12-05"}
+```
+
+Response (200). A null note is omitted:
+
+```json
+{"code":0,"message":"success","data":{"id":1,"title":"Ferry tickets","amount_cents":2850,"category":"transport","date":"2026-12-05"}}
+```
+
+### GET /trips/{tripId}/expenses
+
+List the trip's expenses, newest date first. Entries on the same date are ordered by descending expense ID. An empty trip returns an empty list in `data`.
+
+Response (200):
+
+```json
+{"code":0,"message":"success","data":[{"id":1,"title":"Ferry tickets","amount_cents":2850,"category":"transport","date":"2026-12-05"}]}
+```
+
+## Itinerary stops
+
+All four endpoints require a bearer token. The owner and invited members can list stops. Only the owner can add, move, or remove a stop. A signed-in outsider reading an existing trip or a non-owner changing its stops receives `403`. A missing trip returns `404`. Requests without a token return `401`.
+
+### POST /trips/{tripId}/places
+
+Add a stop. Provide a supported `destinationId` and the nonnegative integers `dayIndex` and `sortOrder`. Day 0 is the first day. An unknown destination ID returns `400` (`Unknown destination ID`).
+
+Request:
+
+```json
+{"destinationId":"sanfang-qixiang","dayIndex":0,"sortOrder":0}
+```
+
+Response (200). Use the returned stop `id` to move or remove this entry:
+
+```json
+{"code":0,"message":"success","data":{"id":1,"destinationId":"sanfang-qixiang","dayIndex":0,"sortOrder":0}}
+```
+
+### GET /trips/{tripId}/places
+
+List stops grouped by day, ordered by `dayIndex`, then `sortOrder` and stop ID, all ascending. Only days with stops are returned. A trip with no stops returns an empty list in `data`.
+
+Response (200):
+
+```json
+{"code":0,"message":"success","data":[{"dayIndex":0,"places":[{"id":1,"destinationId":"sanfang-qixiang","dayIndex":0,"sortOrder":0}]}]}
+```
+
+### PATCH /trips/{tripId}/places/{id}
+
+Move the stop to a different day or position. Send both `dayIndex` and `sortOrder`. The ID must identify a stop belonging to this trip, otherwise the owner receives `404`.
+
+Request:
+
+```json
+{"dayIndex":1,"sortOrder":0}
+```
+
+Response (200):
+
+```json
+{"code":0,"message":"success","data":{"id":1,"destinationId":"sanfang-qixiang","dayIndex":1,"sortOrder":0}}
+```
+
+### DELETE /trips/{tripId}/places/{id}
+
+Remove the stop from this trip. The request has no body. A missing stop, including an ID belonging to another trip, returns `404` to the owner.
+
+Response (200):
+
+```json
+{"code":0,"message":"success","data":null}
+```
+
 ## AI travel assistant
 
 ### POST /ai/generate-itinerary and POST /ai/chat
