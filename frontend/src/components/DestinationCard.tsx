@@ -1,3 +1,6 @@
+import gallery from "../field-guide/gallery.json";
+import { photoIndex } from "../field-guide/photos";
+import { illustration, landmarks } from "../field-guide/landmarks";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Buildings, MapPin, Mountains, Tree, Waves } from "@phosphor-icons/react";
@@ -29,12 +32,13 @@ export function DestinationCard({
 }) {
   const { t } = useTranslation();
   const language = currentLanguage();
+  const photo = gallery[photoIndex[item.id]];
   return (
     <Link className="destination-card" to={`/destinations/${item.id}`}>
       <div className={`destination-cover category-${item.category}`}>
         <img
           className="destination-cover-photo"
-          src={destinationCover(item.id)}
+          src={photo?.image ?? destinationCover(item.id)}
           alt=""
           loading="lazy"
           decoding="async"
@@ -48,7 +52,12 @@ export function DestinationCard({
         )}
       </div>
       <div className="destination-card-body">
-        <h3>{pickText(item.name, language)}</h3>
+        <h3>
+          <span>{pickText(item.name, language)}</span>
+          {landmarks[item.id] && (
+            <img className="fg-title-stamp" data-place={item.id} src={illustration(item.id, "icon")} alt="" loading="lazy" />
+          )}
+        </h3>
         <p className="destination-district">
           <MapPin size={13} />
           {pickText(item.district, language)}

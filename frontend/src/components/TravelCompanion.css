@@ -1,0 +1,124 @@
+.travel-companion {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: 6px;
+}
+.travel-companion img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 94%;
+}
+.travel-companion:focus-visible,
+.travel-companion-setting:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.travel-companion-rail {
+  position: relative;
+  height: 0;
+  margin-inline: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+.travel-companion--walking {
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 59px;
+  height: 66px;
+  pointer-events: auto;
+  color: var(--rg-accent);
+  will-change: transform;
+}
+.travel-companion--walking[data-walking="true"] img {
+  animation: companion-step 0.95s ease-in-out infinite alternate;
+}
+@keyframes companion-step {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+  to {
+    transform: translateY(-1.3px) rotate(var(--step-lean, 2deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .travel-companion--walking[data-walking="true"] img {
+    animation: none;
+  }
+}
+.travel-companion--standing {
+  width: 74px;
+  height: 84px;
+  color: var(--accent);
+}
+.travel-companion-setting {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.travel-companion-setting span {
+  width: 1.1em;
+  font-weight: 700;
+}
+.rg-head .travel-companion-setting.compact {
+  min-height: 32px;
+  min-width: 32px;
+  justify-content: center;
+  color: var(--rg-secondary);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+@media (max-width: 800px) {
+  .travel-companion--walking {
+    width: 48px;
+    height: 54px;
+  }
+  .travel-companion--standing {
+    width: 46px;
+    height: 60px;
+  }
+}
+
+/* Desktop uses the original sidebar slot. On narrow screens the same button
+   docks to the viewport while navigation keeps its compact layout. */
+.app-sidebar:has(.travel-companion) {
+  overflow-y: auto;
+}
+.guest-companion-dock:not(:empty) {
+  position: fixed;
+  inset-inline-start: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 5;
+}
+@media (max-width: 760px) {
+  .app-sidebar .sidebar-bottom:has(.travel-companion) {
+    display: contents;
+  }
+  .app-sidebar .sidebar-bottom:has(.travel-companion) > :not(.travel-companion) {
+    display: none;
+  }
+  .sidebar-bottom > .travel-companion {
+    position: fixed;
+    inset-inline-start: max(10px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 5;
+  }
+}

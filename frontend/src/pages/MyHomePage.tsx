@@ -1,3 +1,4 @@
+import { Portrait, TravelDesk } from "../field-guide/Portrait";
 import {
   useCallback,
   useEffect,
@@ -131,8 +132,8 @@ export function MyHomePage() {
 
   function fillFuzhouExample() {
     setTripForm({
-      title: "福州三日漫行",
-      destination: "福州",
+      title: language === "en" ? "Three days in Fuzhou" : "福州三日漫行",
+      destination: language === "en" ? "Fuzhou" : "福州",
       startDate: "2026-12-12",
       endDate: "2026-12-14",
     });
@@ -339,6 +340,8 @@ export function MyHomePage() {
           </button>
         ))}
       </section>
+      <Portrait key={user.id} user={user} />
+      {!loading && !error && <TravelDesk trips={owned} />}
       <div className="my-home-layout">
         <section className="my-home-main">
           <div

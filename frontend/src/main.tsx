@@ -1,3 +1,4 @@
+
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -11,6 +12,7 @@ import "./atlas.css";
 import "./atlas-app.css";
 import "./motion.css";
 import "./showcase.css";
+import "./field-guide/guide.css";
 import { applyTheme, readTheme } from "./theme";
 
 applyTheme(readTheme());

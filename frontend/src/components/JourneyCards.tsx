@@ -31,7 +31,7 @@ export function JourneyCards() {
       </div>
       <Link className="journey-cta" to="/destinations">
         <Plus size={16} weight="bold" />
-        {language === "en" ? "Start your journey" : "开启你的旅程"}
+        {language === "en" ? "Explore destinations" : "开启你的旅程"}
       </Link>
     </div>
   );

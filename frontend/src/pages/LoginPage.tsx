@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
-import { AuthScenery } from "../components/AuthScenery";
+import "./RegisterChinese.css";
+import { RegisterGallery } from "../components/RegisterGallery";
 import { useTranslation } from "react-i18next";
 import { authApi } from "../api/auth";
 import { useAuthStore } from "../store/authStore";
 
 export function LoginPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n.language.startsWith("zh");
+  const [editing, setEditing] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
@@ -39,16 +42,27 @@ export function LoginPage() {
 
   if (user) return <Navigate to={destination} replace />;
   return (
-    <main className="auth-page journey-entry">
-      <section className="auth-panel" aria-labelledby="auth-title">
-        <Link className="journey-back" to="/">
-          <ArrowLeft size={16} aria-hidden="true" /> {t("home")}
-        </Link>
-        <div className="auth-heading">
-          <h1 id="auth-title">{t("loginTitle")}</h1>
+    <main className="rg-page rg-login-page">
+      <section
+        className="rg-panel"
+        aria-labelledby="auth-title"
+      >
+        {!zh && (
+          <Link className="journey-back" to="/">
+            <ArrowLeft size={16} aria-hidden="true" /> {t("home")}
+          </Link>
+        )}
+        <div className="rg-intro">
+          <h1 id="auth-title">{zh ? "登录账号" : t("loginTitle")}</h1>
           <p className="muted">{t("loginPrompt")}</p>
         </div>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={handleSubmit}
+          onFocus={() => setEditing(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setEditing(false);
+          }}
+        >
           <label>
             {t("email")}
             <input
@@ -92,17 +106,17 @@ export function LoginPage() {
             aria-busy={busy}
           >
             {busy ? t("loggingIn") : t("login")}
-            <ArrowRight size={18} aria-hidden="true" />
+            {!zh && <ArrowRight size={18} aria-hidden="true" />}
           </button>
         </form>
-        <p className="auth-switch">
+        <p className="rg-login">
           {t("noAccountLead")}{" "}
           <Link className="text-link" to="/register">
             {t("register")}
           </Link>
         </p>
       </section>
-      <AuthScenery />
+      <RegisterGallery editing={editing} initialPlace="鼓山" withCompanion />
     </main>
   );
 }

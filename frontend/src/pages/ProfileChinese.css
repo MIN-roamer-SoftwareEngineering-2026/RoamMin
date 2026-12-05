@@ -1,0 +1,249 @@
+.profile-page.profile-zh {
+  width: min(100% - 64px, 1000px);
+  margin: 0 auto;
+  padding: clamp(24px, 3.6vw, 48px) 0 64px;
+  font-family:
+    system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  color: var(--text);
+}
+.profile-zh .page-heading {
+  margin: 0 0 28px;
+}
+.profile-zh .page-heading h1 {
+  margin: 0;
+  font-size: 1.875rem;
+  line-height: 1.333;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.profile-zh .profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(190px, 268px);
+  gap: clamp(32px, 4vw, 60px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  align-items: start;
+  overflow: visible;
+}
+.profile-zh :is(.settings-section, .profile-summary) {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.profile-zh .settings-section {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 20px;
+}
+.profile-zh .section-heading {
+  padding: 0;
+  margin: 0 0 20px;
+  border: 0;
+}
+.profile-zh
+  :is(.section-heading h2, .profile-preferences, .account-readonly h3) {
+  font-family: inherit;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  font-weight: 600;
+  margin: 0;
+}
+.profile-zh .section-heading p {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.profile-zh .settings-section form {
+  gap: 20px;
+  max-width: none;
+}
+.profile-zh .settings-section form > label {
+  gap: 6px;
+  font-size: 0.875rem;
+  line-height: 1.43;
+  font-weight: 500;
+}
+.profile-zh .settings-section :is(input:not([type="file"]), textarea, select) {
+  min-height: 44px;
+  font:
+    400 1rem/1.5 system-ui,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  padding: 9px 12px;
+}
+.profile-zh .settings-section textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.profile-zh .avatar-editor {
+  padding: 0;
+  gap: 14px;
+}
+.profile-zh .avatar-editor .avatar-upload {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 6px 0;
+  color: var(--accent) !important;
+  font-size: 0.9375rem !important;
+  min-height: 36px;
+}
+.profile-zh .avatar-upload:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.profile-zh :is(.field-meta, .field-hint, .form-error, .form-success),
+.profile-zh .avatar-editor .field-hint,
+.profile-zh .form-actions .field-hint {
+  font-size: 0.8125rem;
+  line-height: 1.54;
+}
+.profile-zh .avatar-editor .field-hint {
+  margin: 0;
+}
+.profile-zh .field-meta {
+  justify-content: flex-end;
+  color: var(--muted);
+}
+.profile-zh .profile-preferences {
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  margin-bottom: -8px;
+}
+.profile-zh .settings-section .form-actions {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.profile-zh .form-actions .button {
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  border-radius: 7px;
+}
+.profile-zh .profile-summary {
+  border-left: 1px solid var(--line-strong);
+  padding: 0 0 8px 26px;
+}
+.profile-zh .profile-preview-title {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.profile-zh .profile-summary .profile-identity {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0;
+  gap: 12px;
+}
+.profile-zh .profile-summary .user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 1.125rem;
+}
+.profile-zh .identity-copy {
+  min-width: 0;
+}
+.profile-zh .identity-copy h2 {
+  font-size: 1.125rem;
+  line-height: 1.45;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.profile-zh .identity-copy p,
+.profile-zh .profile-bio {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.profile-zh .profile-bio {
+  margin: 12px 0 0;
+}
+.profile-zh .account-readonly {
+  margin-top: 28px;
+  padding-top: 20px;
+}
+.profile-zh .account-readonly dl {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.profile-zh .account-readonly dl div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.profile-zh .account-readonly :is(dt, dd) {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.profile-zh .account-signout {
+  margin-top: 16px;
+  border: 0;
+  padding: 0;
+}
+@media (max-width: 850px) {
+  .profile-zh .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .profile-zh .profile-summary {
+    border: 0;
+    border-top: 1px solid var(--border);
+    padding: 18px 0 0;
+  }
+}
+@media (max-width: 760px) {
+  .profile-page.profile-zh {
+    width: calc(100% - 40px);
+    padding: 22px 0 40px;
+  }
+  .profile-zh .page-heading {
+    margin-bottom: 16px;
+  }
+  .profile-zh .page-heading h1 {
+    font-size: 1.625rem;
+    line-height: 1.31;
+  }
+  .profile-zh
+    :is(.section-heading h2, .profile-preferences, .account-readonly h3) {
+    font-size: 1.125rem;
+  }
+  .profile-zh .avatar-editor > .user-avatar {
+    width: 48px;
+    height: 48px;
+  }
+  .profile-zh .settings-section form {
+    gap: 16px;
+  }
+  /* A single scrollable nav row on this page retains every existing destination. */
+  .app-frame:has(.profile-zh) .app-sidebar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    padding: 4px 12px;
+    overflow-x: auto;
+  }
+  .app-frame:has(.profile-zh) .app-sidebar nav {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
+  .app-frame:has(.profile-zh) .app-sidebar nav a {
+    flex-direction: row;
+    min-height: 40px;
+    gap: 4px;
+    white-space: nowrap;
+    padding: 0 9px;
+  }
+}

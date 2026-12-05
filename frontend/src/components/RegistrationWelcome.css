@@ -1,0 +1,231 @@
+.rg-welcome {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 14px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #e6f2ec;
+  color: #204e40;
+  font-size: 15px;
+  font-weight: 600;
+}
+[data-theme="dark"] .rg-welcome {
+  background: #223b35;
+  color: #e1f3e8;
+}
+.rg-paper-trim {
+  display: inline-block;
+  position: relative;
+  width: 34px;
+  height: 28px;
+}
+.rg-paper-trim i {
+  position: absolute;
+  height: 9px;
+  width: 4px;
+  border-radius: 1px;
+}
+.rg-paper-trim i:nth-child(1) {
+  width: 7px;
+  height: 6px;
+  left: 1px;
+  top: 13px;
+  background: #4c967b;
+  transform: rotate(-47deg);
+}
+.rg-paper-trim i:nth-child(2) {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  left: 8px;
+  top: 3px;
+  background: #d49c43;
+  transform: rotate(-24deg);
+}
+.rg-paper-trim i:nth-child(3) {
+  width: 8px;
+  height: 6px;
+  clip-path: polygon(30% 0, 100% 84%, 0 100%);
+  left: 15px;
+  top: 17px;
+  background: #dc8773;
+  transform: rotate(30deg);
+}
+.rg-paper-trim i:nth-child(4) {
+  width: 6px;
+  height: 6px;
+  left: 20px;
+  top: 2px;
+  background: #61a8a2;
+  transform: rotate(19deg);
+}
+.rg-paper-trim i:nth-child(5) {
+  width: 7px;
+  height: 8px;
+  clip-path: polygon(0 10%, 75% 0, 100% 40%, 70% 100%, 4% 80%);
+  left: 28px;
+  top: 12px;
+  background: #c59c5b;
+  transform: rotate(51deg);
+}
+
+.rg-play-ribbons {
+  padding: 4px 2px;
+  min-height: 32px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.rg-play-ribbons:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.rg-ribbons {
+  --travel: 100vh;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  overflow: hidden;
+}
+@supports (height: 100dvh) {
+  .rg-ribbons {
+    --travel: 100dvh;
+  }
+}
+.rg-ribbons i {
+  position: absolute;
+  top: 0;
+  width: var(--width);
+  height: var(--height);
+  animation: rg-ribbon-fall var(--duration) linear var(--delay) both;
+}
+.rg-ribbons i::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--paper);
+  animation: rg-paper-flutter var(--flutter) ease-in-out var(--phase) infinite
+    alternate;
+}
+.rg-ribbons [data-shape="dot"]::before {
+  border-radius: 50%;
+}
+.rg-ribbons [data-shape="chip"]::before {
+  border-radius: 2px 3px 1px 2px;
+}
+.rg-ribbons [data-shape="triangle"]::before {
+  clip-path: polygon(20% 0, 100% 74%, 0 100%);
+}
+.rg-ribbons [data-shape="fold"]::before {
+  clip-path: polygon(0 10%, 76% 0, 100% 38%, 78% 100%, 8% 85%);
+  background:
+    linear-gradient(128deg, transparent 56%, rgb(255 255 255 / 42%) 57%),
+    var(--paper);
+}
+.rg-ribbons [data-shape="curl"]::before {
+  clip-path: polygon(
+    2% 16%,
+    76% 0,
+    97% 21%,
+    42% 57%,
+    100% 62%,
+    78% 96%,
+    5% 78%,
+    7% 54%,
+    59% 24%,
+    7% 42%
+  );
+  background:
+    linear-gradient(
+      160deg,
+      transparent 37%,
+      rgb(0 0 0 / 16%) 38% 58%,
+      transparent 59%
+    ),
+    var(--paper);
+}
+@keyframes rg-paper-flutter {
+  0% {
+    transform: rotateX(-32deg) rotateY(12deg) rotateZ(-9deg);
+  }
+  45% {
+    transform: rotateX(60deg) rotateY(-27deg) rotateZ(9deg);
+  }
+  100% {
+    transform: rotateX(-24deg) rotateY(38deg) rotateZ(-6deg);
+  }
+}
+@media (max-width: 640px) {
+  .rg-ribbons i {
+    width: calc(var(--width) * 0.88);
+    height: calc(var(--height) * 0.88);
+  }
+  .rg-ribbons i:nth-child(n + 73) {
+    display: none;
+  }
+}
+/* The center crosses the top at 5% and the bottom at 95%. */
+@keyframes rg-ribbon-fall {
+  0% {
+    transform: translate3d(0, calc(-52px - 50%), 0) rotate(var(--tilt));
+    opacity: 0;
+  }
+  5% {
+    transform: translate3d(0, -50%, 0) rotate(var(--tilt));
+    opacity: 0.95;
+  }
+  35% {
+    transform: translate3d(var(--sway), calc(var(--travel) / 3 - 50%), 0)
+      rotate(calc(var(--turn) * 0.52));
+  }
+  65% {
+    transform: translate3d(
+        calc(var(--sway) * -0.45),
+        calc(var(--travel) * 2 / 3 - 50%),
+        0
+      )
+      rotate(calc(var(--turn) * 0.82));
+  }
+  95% {
+    transform: translate3d(
+        calc(var(--sway) * 0.4),
+        calc(var(--travel) - 50%),
+        0
+      )
+      rotate(var(--turn));
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(
+        calc(var(--sway) * 0.45),
+        calc(var(--travel) + 52px - 50%),
+        0
+      )
+      rotate(var(--turn));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-ribbons:not(.rg-ribbons-requested) {
+    display: none;
+  }
+  /* Explicit play opts in only the falling paper and its flutter. */
+  .rg-ribbons-requested i {
+    animation-duration: var(--duration) !important;
+  }
+  .rg-ribbons-requested i::before {
+    animation-duration: var(--flutter) !important;
+    animation-iteration-count: infinite !important;
+  }
+}

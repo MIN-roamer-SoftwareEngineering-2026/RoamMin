@@ -45,8 +45,9 @@ export const tripTranslations = {
     tripPlaceCount: "{{count}} places",
     tripRouteHeading: "Day routes",
     tripDayLabel: "Day {{n}}",
-    tripDayCount: "{{count}} stops",
-    tripDayDistance: "≈ {{km}} km straight line",
+    tripDayCount_one: "{{count}} stop",
+    tripDayCount_other: "{{count}} stops",
+    tripDayDistance: "About {{km}} km in a straight line",
     tripPlaceNoCoords: "No coordinates",
     tripPlacesLoadFailed:
       "Trip places are unavailable right now. Please try again later.",
@@ -68,7 +69,7 @@ export const tripTranslations = {
     tripMapHint:
       "Coordinates come from the Fuzhou sample data and only sketch the order of stops; this is not turn-by-turn navigation.",
     tripExpensesSection: "Expenses",
-    tripExpensesHint: "View trip spending and record new expenses.",
+    tripExpensesHint: "Review spending or add an expense.",
     tripDetailLoading: "Loading trip details…",
     tripUnavailable: "Trip unavailable",
     tripUnavailableHint: "This trip does not exist or you do not have access.",

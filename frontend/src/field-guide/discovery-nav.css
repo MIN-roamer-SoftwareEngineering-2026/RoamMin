@@ -1,0 +1,71 @@
+/* React Router marks the current section, including its detail pages. */
+.app-sidebar nav a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --discover-ink: #1c5547;
+  --discover-tint: #e3f0e9;
+  --discover-line: #30735b;
+}
+:root[data-theme="dark"] .app-sidebar nav a {
+  --discover-ink: #d3f0e4;
+  --discover-tint: #213e39;
+  --discover-line: #8ed3b5;
+}
+:root .app-frame .app-sidebar nav a[aria-current="page"] {
+  color: var(--discover-ink);
+  background: var(--discover-tint);
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 650;
+}
+.app-sidebar nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 1px;
+  inset-block: 22%;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--discover-line);
+}
+.app-sidebar nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: auto -5px -5px auto;
+  width: 44px;
+  height: 24px;
+  opacity: .31;
+  background: repeating-radial-gradient(ellipse at 100% 100%,
+    transparent 0 6px, var(--discover-line) 6.5px 7.5px, transparent 8px 11px);
+  mask-image: linear-gradient(100deg, transparent, black 62%);
+}
+.app-sidebar nav a:hover {
+  padding-inline-start: 12px;
+}
+.app-sidebar nav a svg {
+  flex-shrink: 0;
+}
+:root .app-frame .app-sidebar nav a:focus-visible {
+  outline: 2px solid var(--discover-line);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-sidebar nav a[aria-current="page"] svg {
+    animation: discover-bearing 360ms ease-out both;
+  }
+  @keyframes discover-bearing {
+    0% { transform: rotate(-24deg); }
+    68% { transform: rotate(4deg); }
+    100% { transform: rotate(0); }
+  }
+}
+@media (max-width: 760px) {
+  .app-sidebar nav a:hover { padding-inline-start: 5px; }
+  .app-sidebar nav a[aria-current="page"]::after { width: 22px; height: 14px; }
+}
+@media (forced-colors: active) {
+  .app-sidebar nav a[aria-current="page"]::before { background: Highlight; forced-color-adjust: none; }
+  :root .app-frame .app-sidebar nav a:focus-visible { outline-color: Highlight; }
+}
