@@ -8,14 +8,14 @@
   margin: 0 0 14px;
   padding: 8px 14px;
   border-radius: 10px;
-  background: #e6f2ec;
-  color: #204e40;
+  background: #e6eef2;
+  color: #203d4e;
   font-size: 15px;
   font-weight: 600;
 }
 [data-theme="dark"] .rg-welcome {
-  background: #223b35;
-  color: #e1f3e8;
+  background: #22323b;
+  color: #e1ecf3;
 }
 .rg-paper-trim {
   display: inline-block;
@@ -34,7 +34,7 @@
   height: 6px;
   left: 1px;
   top: 13px;
-  background: #4c967b;
+  background: #4b7b97;
   transform: rotate(-47deg);
 }
 .rg-paper-trim i:nth-child(2) {
@@ -60,7 +60,7 @@
   height: 6px;
   left: 20px;
   top: 2px;
-  background: #61a8a2;
+  background: #608ea9;
   transform: rotate(19deg);
 }
 .rg-paper-trim i:nth-child(5) {

@@ -3,14 +3,14 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  --discover-ink: #1c5547;
-  --discover-tint: #e3f0e9;
-  --discover-line: #30735b;
+  --discover-ink: #1b4056;
+  --discover-tint: #e3ebf0;
+  --discover-line: #2f5b74;
 }
 :root[data-theme="dark"] .app-sidebar nav a {
-  --discover-ink: #d3f0e4;
-  --discover-tint: #213e39;
-  --discover-line: #8ed3b5;
+  --discover-ink: #d3e5f0;
+  --discover-tint: #21333e;
+  --discover-line: #8dbad4;
 }
 :root .app-frame .app-sidebar nav a[aria-current="page"] {
   color: var(--discover-ink);
