@@ -10,50 +10,63 @@ Authenticated requests send Authorization: Bearer <token>.
 
 ### POST /auth/register
 
-Request:
+No bearer token required. Register with a unique username and email.
 
-    { "username": "noah", "email": "noah@example.com", "password": "at-least-8-chars" }
+Example request
 
-Creates the account and returns the same shape as login, including a JWT and safe user profile.
-Usernames and emails are unique; passwords are BCrypt-hashed and never returned.
+```json
+{"username":"noah","email":"noah@example.com","password":"at-least-8-chars"}
+```
+
+Example response (HTTP 201)
+
+```json
+{"code":0,"message":"success","data":{"token":"<jwt>","user":{"id":1,"username":"noah","email":"noah@example.com","nickname":"noah","avatarUrl":null,"bio":null,"language":"zh"}}}
+```
 
 ### POST /auth/login
 
-Request:
+No bearer token required. Sign in with the account email and password.
 
-    { "email": "noah@example.com", "password": "at-least-8-chars" }
+Example request
+
+```json
+{"email":"noah@example.com","password":"at-least-8-chars"}
+```
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"token":"<jwt>","user":{"id":1,"username":"noah","email":"noah@example.com","nickname":"noah","avatarUrl":null,"bio":null,"language":"zh"}}}
+```
 
 ### GET /auth/me
 
-Requires a bearer token. Returns the current user's safe profile.
+Requires a bearer token. Returns the signed-in user's profile.
 
-Auth response data:
+Example response (HTTP 200)
 
-    {
-      "token": "jwt",
-      "user": {
-        "id": 1,
-        "username": "noah",
-        "email": "noah@example.com",
-        "nickname": "noah",
-        "avatarUrl": null,
-        "bio": null,
-        "language": "zh"
-      }
-    }
+```json
+{"code":0,"message":"success","data":{"id":1,"username":"noah","email":"noah@example.com","nickname":"Noah","avatarUrl":null,"bio":null,"language":"zh"}}
+```
 
 ## User Profile
 
 ### PUT /users/me
 
-Requires a bearer token.
+Requires a bearer token. Update the signed-in user's profile.
 
-    {
-      "nickname": "Noah",
-      "avatarUrl": "",
-      "bio": "Travel enthusiast",
-      "language": "zh"
-    }
+Example request
+
+```json
+{"nickname":"Noah","bio":"Travel enthusiast","language":"zh"}
+```
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"id":1,"username":"noah","email":"noah@example.com","nickname":"Noah","avatarUrl":null,"bio":"Travel enthusiast","language":"zh"}}
+```
 
 ### GET /users/search?q=<username>
 
@@ -78,31 +91,165 @@ Example response to `GET /users/search?q=lin` when another user matches:
 
 ### POST /users/me/avatar
 
-Requires a bearer token and a multipart form with a `file` field. Accepts PNG and JPEG up to 5 MB and returns the updated user profile in the standard response envelope.
+Requires a bearer token. Upload a PNG or JPEG up to 5 MB as the multipart field `file`. Use the returned `avatarUrl` to display the image.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"id":1,"username":"noah","email":"noah@example.com","nickname":"Noah","avatarUrl":"/api/v1/users/avatars/00000000-0000-4000-8000-000000000001.png","bio":null,"language":"zh"}}
+```
+
+### GET /users/avatars/{filename}
+
+No bearer token required. Use the URL returned by the upload endpoint. A successful response contains the image bytes. For example, a PNG returns `200 OK`, `Content-Type: image/png`, and `Cache-Control: public, max-age=3600`. A missing image returns `404`.
 
 ### GET /users/{id}
 
-Requires a bearer token. Returns the user's public profile, published trips, and buddy posts. Email and account settings are not exposed.
+Requires a bearer token. Returns the user's public profile, published trips and buddy posts.
 
-### GET /trips/mine and POST /trips
+Example response (HTTP 200)
 
-Requires a bearer token. Lists trips owned by the user or shared with them. Creating a trip accepts `title`, `destination`, and optional `startDate` / `endDate` ISO dates. New trips are private.
+```json
+{"code":0,"message":"success","data":{"id":1,"username":"noah","nickname":"Noah","avatarUrl":null,"bio":null,"publishedTrips":[],"buddyPosts":[]}}
+```
 
-### GET /trips/{id}
+## Trips
 
-Requires a bearer token. Returns the requested trip (`id`, `ownerId`, `title`, `destination`, `startDate`, `endDate`, `isPublic`, `createdAt`) to its owner or an invited member. Dates may be null. Returns `404` for a missing or inaccessible trip, including published trips whose workspace the requester has not joined. Use `GET /trips/{id}/members` for the member list and count (including the owner).
+All routes in this section require a bearer token, including the list of public trips.
 
-### PUT /trips/{id}/publish and DELETE /trips/{id}/publish
+### GET /trips/mine
 
-The owner can publish a trip or make it private again.
+List trips owned by or shared with the signed-in user.
 
-### GET /trips/{id}/members, POST /trips/{id}/members, DELETE /trips/members/{memberId}
+Example response (HTTP 200)
 
-The owner and invited members can list trip members; only the owner can add or remove members. Adding a member accepts `{ "username": "..." }`; matching is case-insensitive and a user cannot be added twice or add themselves.
+```json
+{"code":0,"message":"success","data":[{"id":7,"ownerId":1,"title":"Old town walk","destination":"Fuzhou","startDate":null,"endDate":null,"isPublic":false,"createdAt":"2026-12-05T10:00:00"}]}
+```
 
-### GET /trips/favorites, POST /trips/{id}/favorite, DELETE /trips/{id}/favorite
+### POST /trips
 
-Manage the signed-in user's saved public trips.
+Create a private trip. The start and end dates are optional.
+
+Example request
+
+```json
+{"title":"Old town walk","destination":"Fuzhou"}
+```
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"id":7,"ownerId":1,"title":"Old town walk","destination":"Fuzhou","startDate":null,"endDate":null,"isPublic":false,"createdAt":"2026-12-05T10:00:00"}}
+```
+
+### GET /trips/public
+
+List published trips.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":[{"id":7,"ownerId":1,"title":"Old town walk","destination":"Fuzhou","startDate":null,"endDate":null,"isPublic":true,"createdAt":"2026-12-05T10:00:00"}]}
+```
+
+### GET /trips/{tripId}
+
+The owner and invited members can read the trip. A missing or inaccessible trip returns `404`, even when the trip is published.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"id":7,"ownerId":1,"title":"Old town walk","destination":"Fuzhou","startDate":null,"endDate":null,"isPublic":false,"createdAt":"2026-12-05T10:00:00"}}
+```
+
+### PUT /trips/{tripId}/publish
+
+Only the owner can publish a trip.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"id":7,"ownerId":1,"title":"Old town walk","destination":"Fuzhou","startDate":null,"endDate":null,"isPublic":true,"createdAt":"2026-12-05T10:00:00"}}
+```
+
+### DELETE /trips/{tripId}/publish
+
+Only the owner can make a trip private again.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"id":7,"ownerId":1,"title":"Old town walk","destination":"Fuzhou","startDate":null,"endDate":null,"isPublic":false,"createdAt":"2026-12-05T10:00:00"}}
+```
+
+### GET /trips/{tripId}/members
+
+The owner and invited members can list members. The owner row has a null membership ID. Use a member row's `id` for removal.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":[{"id":null,"userId":1,"username":"noah","nickname":"Noah","avatarUrl":null,"role":"owner","joinedAt":null},{"id":4,"userId":12,"username":"lin","nickname":"Lin","avatarUrl":null,"role":"member","joinedAt":"2026-12-05T11:00:00"}]}
+```
+
+### POST /trips/{tripId}/members
+
+Only the owner can invite a user. An existing membership returns `409`. The successful response contains the trip.
+
+Example request
+
+```json
+{"username":"lin"}
+```
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"id":7,"ownerId":1,"title":"Old town walk","destination":"Fuzhou","startDate":null,"endDate":null,"isPublic":false,"createdAt":"2026-12-05T10:00:00"}}
+```
+
+### DELETE /trips/members/{memberId}
+
+Only the trip owner can remove a member. Supply the membership ID from the member list.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":null}
+```
+
+### GET /trips/favorites
+
+List the signed-in user's saved trips that are currently public.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":[{"id":7,"ownerId":1,"title":"Old town walk","destination":"Fuzhou","startDate":null,"endDate":null,"isPublic":true,"createdAt":"2026-12-05T10:00:00"}]}
+```
+
+### POST /trips/{tripId}/favorite
+
+Save a published trip for the signed-in user. Repeating the request does not create another favorite.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":null}
+```
+
+### DELETE /trips/{tripId}/favorite
+
+Remove the trip from the signed-in user's favorites.
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":null}
+```
+
+## Buddy posts
 
 ### GET /buddy/mine
 
@@ -264,6 +411,16 @@ Response (200):
 
 ## AI travel assistant
 
-### POST /ai/generate-itinerary and POST /ai/chat
+### POST /ai/generate-itinerary
 
-Both endpoints require a bearer token. The [AI assistant API guide](AI_ASSISTANT.md#api-contracts) covers inputs, example responses, validation, and failure statuses.
+Requires a bearer token. See the [request and successful response example](AI_ASSISTANT.md#post-aigenerate-itinerary).
+
+### POST /ai/chat
+
+Requires a bearer token. See the [chat request format](AI_ASSISTANT.md#post-aichat).
+
+Example response (HTTP 200)
+
+```json
+{"code":0,"message":"success","data":{"reply":"Start in the old quarter."}}
+```
