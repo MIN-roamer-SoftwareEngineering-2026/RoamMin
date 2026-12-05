@@ -43,6 +43,7 @@ void i18n.use(initReactI18next).init({
         haveAccountLead: "已有账号？",
         noAccountLead: "还没有账号？",
         loading: "正在恢复登录状态...",
+        routeLoading: "页面加载中…",
         saved: "资料已保存",
         saveFailed: "保存失败，请稍后重试。",
         backendUnavailable:
@@ -163,6 +164,7 @@ void i18n.use(initReactI18next).init({
         haveAccountLead: "Already registered?",
         noAccountLead: "New to MIN Roamer?",
         loading: "Restoring your session...",
+        routeLoading: "Loading page…",
         saved: "Profile saved",
         saveFailed: "Could not save. Please try again.",
         backendUnavailable:
@@ -192,9 +194,11 @@ void i18n.use(initReactI18next).init({
         fillFuzhouExample: "Use Fuzhou example itinerary",
         tripName: "Trip name",
         destination: "Destination",
-        destinationSearchPlaceholder: "Search suggested places or enter your own",
+        destinationSearchPlaceholder:
+          "Search suggested places or enter your own",
         destinationPickerToggle: "Show suggested places",
-        destinationNoMatches: "No suggested places match. You can still enter your own.",
+        destinationNoMatches:
+          "No suggested places match. You can still enter your own.",
         startDate: "Start date",
         endDate: "End date",
         create: "Create",
