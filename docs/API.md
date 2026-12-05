@@ -59,6 +59,23 @@ Requires a bearer token.
 
 Requires a bearer token. Search starts at two characters, excludes the current user, and returns up to ten summaries. Search results do not expose email addresses.
 
+Example response to `GET /users/search?q=lin` when another user matches:
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    {
+      "id": 12,
+      "username": "lin",
+      "nickname": "Lin",
+      "avatarUrl": null
+    }
+  ]
+}
+```
+
 ### POST /users/me/avatar
 
 Requires a bearer token and a multipart form with a `file` field. Accepts PNG and JPEG up to 5 MB and returns the updated user profile in the standard response envelope.
@@ -87,9 +104,77 @@ The owner and invited members can list trip members; only the owner can add or r
 
 Manage the signed-in user's saved public trips.
 
-### GET /buddy/mine, POST /buddy, DELETE /buddy/{id}
+### GET /buddy/mine
 
-Manage the signed-in user's buddy posts. Creating a post accepts `title`, `destination`, optional `travelDate`, and `description`.
+Requires a bearer token. Lists the signed-in user's posts, newest first. An account with no posts receives an empty `data` array.
+
+Example response:
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    {
+      "id": 31,
+      "authorId": 12,
+      "title": "Weekend walk",
+      "destination": "Fuzhou",
+      "travelDate": "2026-12-12",
+      "description": "Meet at the park gate.",
+      "createdAt": "2026-12-05T10:30:00"
+    }
+  ]
+}
+```
+
+### POST /buddy
+
+Requires a bearer token. The signed-in user becomes the author. Provide a nonblank `title` and `destination` (up to 80 characters each) and `description` (up to 1000 characters). `travelDate` is optional.
+
+Example request:
+
+```json
+{
+  "title": "Weekend walk",
+  "destination": "Fuzhou",
+  "travelDate": "2026-12-12",
+  "description": "Meet at the park gate."
+}
+```
+
+Example response:
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "id": 31,
+    "authorId": 12,
+    "title": "Weekend walk",
+    "destination": "Fuzhou",
+    "travelDate": "2026-12-12",
+    "description": "Meet at the park gate.",
+    "createdAt": "2026-12-05T10:30:00"
+  }
+}
+```
+
+### DELETE /buddy/{id}
+
+Requires a bearer token. Only the author can delete the post. An existing post owned by another user returns `403`. A missing post returns `404`.
+
+Example response after deleting post `31`:
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": null
+}
+```
+
 
 ## Trip expenses
 
