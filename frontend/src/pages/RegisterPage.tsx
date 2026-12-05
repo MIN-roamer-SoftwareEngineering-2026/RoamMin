@@ -1,14 +1,17 @@
-import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useRef, useState, type FormEvent } from "react";
+import { Link, Navigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
-import { AuthScenery } from "../components/AuthScenery";
+import "./RegisterChinese.css";
+import { RegisterGallery } from "../components/RegisterGallery";
 import { useTranslation } from "react-i18next";
 import { authApi } from "../api/auth";
 import { useAuthStore } from "../store/authStore";
 
 export function RegisterPage() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const zh = i18n.language.startsWith("zh");
+  const welcome = useRef(false);
+  const [editing, setEditing] = useState(false);
   const user = useAuthStore((state) => state.user);
   const setSession = useAuthStore((state) => state.setSession);
   const [username, setUsername] = useState("");
@@ -38,8 +41,8 @@ export function RegisterPage() {
         email: email.trim(),
         password,
       });
+      welcome.current = true;
       setSession(session.token, session.user);
-      navigate("/profile", { replace: true });
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : "Registration failed",
@@ -49,18 +52,38 @@ export function RegisterPage() {
     }
   }
 
-  if (user) return <Navigate to="/profile" replace />;
+  if (user)
+    return (
+      <Navigate
+        to="/profile"
+        replace
+        state={welcome.current ? { registered: true } : null}
+      />
+    );
   return (
-    <main className="auth-page journey-entry">
-      <section className="auth-panel" aria-labelledby="auth-title">
-        <Link className="journey-back" to="/">
-          <ArrowLeft size={16} aria-hidden="true" /> {t("home")}
-        </Link>
-        <div className="auth-heading">
+    <main className="rg-page">
+      <section
+        className="rg-panel"
+        aria-labelledby="auth-title"
+      >
+        {!zh && (
+          <Link className="journey-back" to="/">
+            <ArrowLeft size={16} aria-hidden="true" /> {t("home")}
+          </Link>
+        )}
+        <div className="rg-intro">
           <h1 id="auth-title">{t("registerTitle")}</h1>
-          <p className="muted">{t("registerPrompt")}</p>
+          <p className="muted">
+            {zh ? "保存想去的地点，和同伴一起安排行程。" : t("registerPrompt")}
+          </p>
         </div>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={handleSubmit}
+          onFocus={() => setEditing(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setEditing(false);
+          }}
+        >
           <label>
             {t("username")}
             <input
@@ -129,18 +152,18 @@ export function RegisterPage() {
             disabled={busy}
             aria-busy={busy}
           >
-            {busy ? t("registering") : t("register")}
-            <ArrowRight size={18} aria-hidden="true" />
+            {busy ? t("registering") : zh ? "创建账号" : t("register")}
+            {!zh && <ArrowRight size={18} aria-hidden="true" />}
           </button>
         </form>
-        <p className="auth-switch">
+        <p className="rg-login">
           {t("haveAccountLead")}{" "}
           <Link className="text-link" to="/login">
             {t("login")}
           </Link>
         </p>
       </section>
-      <AuthScenery />
+      <RegisterGallery editing={editing} withCompanion />
     </main>
   );
 }

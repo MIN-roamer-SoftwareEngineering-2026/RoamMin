@@ -16,7 +16,7 @@ export function HomePage() {
   const en = i18n.language === "en";
   if (user) return <Navigate to="/my" replace />;
   const features = en
-    ? ["Collect inspiration", "Plan your journey", "Find your people"]
+    ? ["Discover places", "Plan your journey", "Find travel companions"]
     : ["收藏旅行灵感", "整理自己的行程", "找到同行的人"];
   return (
     <main className="atlas-home">
@@ -38,11 +38,11 @@ export function HomePage() {
           ) : (
             <div className="atlas-home-actions">
               <Link className="button button-primary" to="/register">
-                {en ? "Plan my Fuzhou trip" : "开启福州漫游"}
+                {en ? "Plan a trip to Fuzhou" : "开启福州漫游"}
                 <ArrowRight size={18} />
               </Link>
               <Link className="atlas-login" to="/login">
-                {en ? "I have an account" : "已有账号，继续旅程"}
+                {en ? "Sign in" : "已有账号，继续旅程"}
                 <ArrowRight size={15} />
               </Link>
             </div>
@@ -52,10 +52,10 @@ export function HomePage() {
       <section className="ai-showcase" aria-labelledby="ai-showcase-title">
         <div className="ai-showcase-copy">
           <span className="ai-ghost ai-ghost-1" aria-hidden="true">
-            {en ? "Smart parsing" : "智能解析"}
+            {en ? "Trip suggestions" : "智能解析"}
           </span>
           <span className="ai-ghost ai-ghost-2" aria-hidden="true">
-            {en ? "Co-editing" : "共同编辑"}
+            {en ? "Shared planning" : "共同编辑"}
           </span>
           <span className="ai-ghost ai-ghost-3" aria-hidden="true">
             {en ? "Nearby" : "周边看一看"}

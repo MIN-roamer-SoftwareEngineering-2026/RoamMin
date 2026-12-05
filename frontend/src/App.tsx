@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { PhotoCredits } from "./field-guide/Discovery";
 import {
   Link,
   NavLink,
@@ -25,6 +26,7 @@ import i18n from "./i18n";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { useAuthStore } from "./store/authStore";
 import { UserAvatar } from "./components/UserAvatar";
+import { TravelCompanion } from "./components/TravelCompanion";
 import { LogoutAction } from "./components/LogoutAction";
 import { applyTheme, readTheme, type Theme } from "./theme";
 
@@ -165,10 +167,32 @@ export default function App() {
     window.addEventListener("storage", synchronize);
     return () => window.removeEventListener("storage", synchronize);
   }, []);
-  const hasSidebar = !!user && !["/login", "/register"].includes(pathname);
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = header.current;
+    if (!node) return;
+    const measure = () => document.documentElement.style.setProperty(
+      "--fg-header-measured",
+      node.offsetHeight + "px",
+    );
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--fg-header-measured");
+    };
+  }, []);
+  const chinese = i18n.language.startsWith("zh");
+  const page = pathname.toLowerCase().replace(/\/+$/, "") || "/";
+  const isAuthScreen = page === "/login" || page === "/register";
+  const hasSidebar = !!user && !isAuthScreen;
+  const sharedCompanion = !isAuthScreen && page !== "/people";
   const title =
     pathname === "/"
       ? t("atlasHome")
+      : pathname === "/image-credits"
+        ? (chinese ? "摄影与授权" : "Photo credits")
       : pathname === "/login"
         ? t("login")
         : pathname === "/register"
@@ -200,7 +224,7 @@ export default function App() {
   return (
     <div className={hasSidebar ? "app-frame with-sidebar" : "app-frame"}>
       <SessionHydrator />
-      <header className="topbar">
+      <header ref={header} className="topbar">
         <Link className="brand" to="/">
           <span className="brand-mark">
             <Compass size={25} weight="duotone" />
@@ -294,8 +318,8 @@ export default function App() {
           <div className="sidebar-section-label">{t("dest.explore")}</div>
           <nav aria-label={t("dest.explore")}>
             <NavLink to="/destinations">
-              <Compass size={21} />
-              {t("dest.nav")}
+              <Compass size={21} aria-hidden="true" />
+              <span>{t("dest.nav")}</span>
             </NavLink>
           </nav>
           <div className="sidebar-section-label">{t("personalNav")}</div>
@@ -323,18 +347,26 @@ export default function App() {
             </NavLink>
           </nav>
           <div className="sidebar-bottom">
-            <Compass size={30} weight="thin" />
+            {sharedCompanion ? (
+              <TravelCompanion pose="standing" />
+            ) : (
+              <Compass size={30} weight="thin" />
+            )}
             <p>{t("brandTagline")}</p>
             <small>MIN-ROAMER / EST. 2026</small>
             <LogoutAction />
           </div>
         </aside>
       )}
+      {!hasSidebar && sharedCompanion && (
+        <div className="guest-companion-dock"><TravelCompanion pose="standing" /></div>
+      )}
       <div className="app-content">
         <Suspense fallback={<RouteFallback label={t("routeLoading")} />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/image-credits" element={<PhotoCredits />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/destinations" element={<DestinationsPage />} />
             <Route
@@ -355,6 +387,7 @@ export default function App() {
           </Routes>
         </Suspense>
         <footer className="app-footer">
+          <Link to="/image-credits">{chinese ? "摄影与授权" : "Photo credits"}</Link>
           <span>© 2026 MIN-roamer</span>
           <span>{t("brandTagline")}</span>
         </footer>

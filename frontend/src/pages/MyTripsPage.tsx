@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { Meadow } from "../field-guide/Meadow";
+import { useEffect, useState } from "react";
 import { CalendarBlank, CaretRight, MapPin, Plus } from "@phosphor-icons/react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -14,22 +15,19 @@ export function MyTripsPage() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const load = useCallback(async () => {
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     setError("");
-    try {
-      setTrips(
-        (await socialApi.myTrips()).filter((trip) => trip.ownerId === user?.id),
-      );
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("loadFailed"));
-    } finally {
-      setLoading(false);
-    }
+    void socialApi.myTrips()
+      .then((result) => { if (active) setTrips(result); })
+      .catch((reason) => {
+        if (active) setError(reason instanceof Error ? reason.message : t("loadFailed"));
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [t, user?.id]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const owned = trips.filter((trip) => trip.ownerId === user?.id);
   const createdId = params.get("created");
   return (
     <main className="page-shell trip-page">
@@ -53,11 +51,14 @@ export function MyTripsPage() {
           {error}
         </p>
       )}
+      {!loading && !error && (
+        <Meadow key={user?.id} trips={trips} />
+      )}
       {loading ? (
         <p className="trip-state">{t("loading")}</p>
-      ) : trips.length === 0 ? (
+      ) : error ? null : owned.length === 0 ? (
         <section className="trip-empty-state">
-          <h2>{t("emptyTrips")}</h2>
+          <h2>{t(trips.length ? "noOwnedTrips" : "emptyTrips")}</h2>
           <Link className="button button-primary" to="/trips/new">
             <Plus size={17} />
             {t("createTrip")}
@@ -65,7 +66,7 @@ export function MyTripsPage() {
         </section>
       ) : (
         <section className="trip-list" aria-label={t("myTrips")}>
-          {trips.map((trip) => (
+          {owned.map((trip) => (
             <Link
               className="trip-list-item trip-list-link"
               key={trip.id}

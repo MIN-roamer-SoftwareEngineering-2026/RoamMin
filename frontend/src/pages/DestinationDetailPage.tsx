@@ -1,3 +1,7 @@
+import { PlaceRibbon, SpotDetails, AddPlace } from "../field-guide/DestinationField";
+import { landmarks } from "../field-guide/landmarks";
+import { photoIndex } from "../field-guide/photos";
+import gallery from "../field-guide/gallery.json";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -106,8 +110,10 @@ export function DestinationDetailPage() {
     },
   ];
 
+  const photo = gallery[photoIndex[destination.id]];
   return (
     <main className="page-shell destination-detail-page">
+      <PlaceRibbon id={destination.id} />
       <Link className="destination-back" to="/destinations">
         <ArrowLeft size={15} />
         {t("dest.back")}
@@ -117,7 +123,7 @@ export function DestinationDetailPage() {
         className={`destination-hero category-${destination.category}`}
         style={
           {
-            "--hero-photo": `url(${destinationCover(destination.id)})`,
+            "--hero-photo": `url(${photo?.image ?? destinationCover(destination.id)})`,
           } as CSSProperties
         }
       >
@@ -146,6 +152,7 @@ export function DestinationDetailPage() {
         </div>
       </section>
 
+      <SpotDetails id={destination.id} />
       <dl className="destination-facts">
         {facts.map((fact) => (
           <div key={fact.key}>
@@ -181,13 +188,16 @@ export function DestinationDetailPage() {
         </ol>
       </section>
 
-            <div className="destination-detail-actions">
+      <div className="destination-detail-actions">
+        {user && landmarks[destination.id] && (
+          <AddPlace key={user.id + ":" + destination.id} id={destination.id} userId={user.id} />
+        )}
         <div className="destination-action-pair">
           <Link
             className="button button-primary"
             to={user ? `/trips/new?from=${destination.id}` : "/login"}
           >
-            {user ? t("dest.planTrip") : t("dest.loginToPlan")}
+            {user && language === "zh" ? "以此地创建行程" : user ? t("dest.planTrip") : t("dest.loginToPlan")}
             <ArrowUpRight size={16} />
           </Link>
 
