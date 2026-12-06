@@ -1212,3 +1212,38 @@ html[lang^="en"]
     min-width: 0;
   }
 }
+
+.fg-garden-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #253d32;
+  color: #fffdf1;
+  font: 600 14px/1.35 var(--fg-sans);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.fg-plot:focus-visible {
+  outline: 3px solid #224936;
+  outline-offset: 3px;
+}
+
+.fg-meadow-card .fg-note {color:var(--text);margin:18px 0;padding:13px 17px;border-radius:12px;border:1px solid var(--border);background:var(--surface);}
+.fg-meadow-card .fg-note summary {cursor:pointer;font-weight:650;}
+.fg-meadow-card .fg-note form {display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:12px 0 0;}
+.fg-meadow-card .fg-note label {display:grid;gap:4px;}
+.fg-meadow-card .fg-note :is(button,input,select) {border:1px solid var(--border);border-radius:8px;background:var(--surface);color:inherit;font:inherit;padding:6px 10px;max-width:100%;}
+.fg-meadow-card .fg-note button {cursor:pointer;}
+.fg-bloom {position:absolute;bottom:15%;right:12%;color:#dfad59;text-shadow:0 1px 2px #4f411b;font-size:23px;}
+.fg-foot-map {height:clamp(230px,35vw,420px);border-radius:12px;isolation:isolate;}
+.fg-foot-pin {width:15px;height:15px;border:2px solid white;background:#bb4c3b;border-radius:60% 60% 60% 0;transform:rotate(-45deg);box-shadow:0 1px 5px #535955;}
+
+.fg-garden-unplaced { margin: 1rem 0; color: var(--text); }
+.fg-garden-unplaced ul { margin-block: .4rem; padding-inline-start: 1.4rem; }
+.fg-garden-unplaced a { text-decoration: underline; text-underline-offset: .15em; }

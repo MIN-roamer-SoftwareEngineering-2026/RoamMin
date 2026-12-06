@@ -1,8 +1,10 @@
+import { Meadow } from "../field-guide/Meadow";
 import { Portrait, TravelDesk } from "../field-guide/Portrait";
 import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type KeyboardEvent,
@@ -52,6 +54,8 @@ export function MyHomePage() {
   const [favorites, setFavorites] = useState<Trip[]>([]);
   const [posts, setPosts] = useState<BuddyPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tripsOwner, setTripsOwner] = useState<number | null>(null);
+  const latestRequest = useRef<symbol | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [tripForm, setTripForm] = useState({
@@ -140,26 +144,33 @@ export function MyHomePage() {
   }
 
   const load = useCallback(async () => {
+    const request = Symbol();
+    latestRequest.current = request;
     setLoading(true);
     setError("");
-    try {
-      const [myTrips, myFavorites, myPosts] = await Promise.all([
-        socialApi.myTrips(),
-        socialApi.favorites(),
-        socialApi.buddyPosts(),
-      ]);
-      setTrips(myTrips);
-      setFavorites(myFavorites);
-      setPosts(myPosts);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("loadFailed"));
-    } finally {
-      setLoading(false);
+    const tripRequest = socialApi.myTrips().then(items => {
+      if (latestRequest.current === request) {
+        setTrips(items);
+        setTripsOwner(user?.id ?? null);
+      }
+    });
+    const [myTrips, myFavorites, myPosts] = await Promise.allSettled([
+      tripRequest, socialApi.favorites(), socialApi.buddyPosts(),
+    ]);
+    if (request !== latestRequest.current) return;
+    if (myTrips.status === "rejected") setTripsOwner(null);
+    if (myFavorites.status === "fulfilled") setFavorites(myFavorites.value);
+    if (myPosts.status === "fulfilled") setPosts(myPosts.value);
+    const failure = [myTrips, myFavorites, myPosts].find(result => result.status === "rejected");
+    if (failure?.status === "rejected") {
+      setError(failure.reason instanceof Error ? failure.reason.message : t("loadFailed"));
     }
-  }, [t]);
+    setLoading(false);
+  }, [t, user?.id]);
 
   useEffect(() => {
     void load();
+    return () => { latestRequest.current = null; };
   }, [load]);
 
   async function createTrip(event: FormEvent<HTMLFormElement>) {
@@ -341,6 +352,7 @@ export function MyHomePage() {
         ))}
       </section>
       <Portrait key={user.id} user={user} />
+      {tripsOwner === user.id && <Meadow key={user.id} user={user.id} trips={trips} />}
       {!loading && !error && <TravelDesk trips={owned} />}
       <div className="my-home-layout">
         <section className="my-home-main">
