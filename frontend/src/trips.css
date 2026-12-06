@@ -739,3 +739,59 @@
     display: none;
   }
 }
+
+.trip-route-mode-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 0.8rem;
+  list-style: none;
+}
+
+.trip-route-mode-legend li,
+.trip-route-leg-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.trip-route-leg {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  margin: 0.15rem 0 0.15rem 0.75rem;
+  padding-inline-start: 0.65rem;
+  border-inline-start: 2px solid var(--pin-color);
+}
+
+.trip-route-leg-picker {
+  max-width: 100%;
+}
+
+.trip-route-leg-picker select {
+  min-height: 46px;
+  min-width: 0;
+  padding-inline: 0.4rem;
+  border: 1px solid var(--outline, #68768a);
+  border-radius: 0.4rem;
+  background: var(--soft-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.trip-route-recommendation {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.35rem;
+  background: var(--soft-surface);
+  color: var(--text);
+  font-size: 0.75rem;
+}
+
+.trip-route-leg-estimate {
+  flex-basis: 100%;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
