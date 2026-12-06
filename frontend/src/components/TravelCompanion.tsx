@@ -169,7 +169,7 @@ export function TravelCompanion(props: CompanionProps) {
 
   function startFall(current: DragSession) {
     const homeTop = current.homeTop;
-    if (current.top <= homeTop + 2) {
+    if (current.top >= homeTop - 2) {
       finishDrag();
       return;
     }
