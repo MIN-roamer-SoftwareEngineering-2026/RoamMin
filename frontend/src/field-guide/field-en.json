@@ -1,4 +1,12 @@
 {
+  "插画花园": "Illustrated garden",
+  "福州足迹图": "Map of my stops",
+  "到访印记": "Visit stamps",
+  "旅行花园": "Travel garden",
+  "行程中的每个地点，在这里留下一处地标。": "Each stop on your trips adds a landmark to your garden.",
+  "正在读取行程地点…": "Loading trip stops…",
+  "创建或加入一个含有停靠点的行程，第一处地标就会出现在这里。": "Create or join a trip with a stop to grow your first landmark.",
+  "部分行程地点暂时无法读取。": "Some trip stops could not be loaded.",
   "我的旅行分身": "My travel avatar",
   "发型": "Hairstyle",
   "发色": "Hair color",
@@ -326,5 +334,10 @@
   "附上签名": "Include my profile line: “{signature}”",
   "福建 / 福州": "Fuzhou, Fujian",
   "福建 / 平潭": "Pingtan, Fujian",
-  " · 也可用左右方向键移动": " · Use the left and right arrow keys to move."
+  " · 也可用左右方向键移动": " · Use the left and right arrow keys to move.",
+  "行程目的地和停靠点都会出现在这里。到过以后，可以在「到访印记」里点亮小花。": "Your destinations and stops grow here. After your visit, record it below to add a flower.",
+  "创建或加入一个行程，第一处目的地就会出现在这里。": "Create or join a trip to plant your first destination.",
+  "这些行程还没有匹配到景点。打开行程，添加停靠点后就能看到对应地标。": "These trips have no matching landmark yet. Open a trip and add a stop to plant it here.",
+  "已到访": "Visited",
+  "计划中": "Planned"
 }

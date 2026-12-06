@@ -1,6 +1,5 @@
-import { Meadow } from "../field-guide/Meadow";
-import { useEffect, useState } from "react";
-import { CalendarBlank, CaretRight, MapPin, Plus } from "@phosphor-icons/react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { CalendarBlank, CaretRight, MapPin, Plus, Users } from "@phosphor-icons/react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
@@ -8,11 +7,14 @@ import { useAuthStore } from "../store/authStore";
 import type { Trip } from "../types";
 import "../trips.css";
 
+const TripOverviewMap = lazy(() => import("../components/TripOverviewMap"));
+
 export function MyTripsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const [params] = useSearchParams();
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [counts, setCounts] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -20,14 +22,22 @@ export function MyTripsPage() {
     setLoading(true);
     setError("");
     void socialApi.myTrips()
-      .then((result) => { if (active) setTrips(result); })
+      .then((result) => {
+        if (!active) return;
+        setTrips(result);
+        setCounts({});
+        for (const trip of result) {
+          void socialApi.tripMembers(trip.id).then((members) => {
+            if (active) setCounts((current) => ({ ...current, [trip.id]: members.length }));
+          }).catch(() => { /* Keep the trip accessible if its member list is unavailable. */ });
+        }
+      })
       .catch((reason) => {
         if (active) setError(reason instanceof Error ? reason.message : t("loadFailed"));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [t, user?.id]);
-  const owned = trips.filter((trip) => trip.ownerId === user?.id);
   const createdId = params.get("created");
   return (
     <main className="page-shell trip-page">
@@ -43,7 +53,7 @@ export function MyTripsPage() {
       </header>
       {createdId && (
         <p className="trip-success" role="status">
-          ID {createdId}
+          {i18n.language.startsWith("en") ? "Trip created" : "行程已创建"} · ID {createdId}
         </p>
       )}
       {error && (
@@ -51,14 +61,12 @@ export function MyTripsPage() {
           {error}
         </p>
       )}
-      {!loading && !error && (
-        <Meadow key={user?.id} trips={trips} />
-      )}
+      {!loading && !error && <Suspense fallback={null}><TripOverviewMap trips={trips}/></Suspense>}
       {loading ? (
         <p className="trip-state">{t("loading")}</p>
-      ) : error ? null : owned.length === 0 ? (
+      ) : error ? null : trips.length === 0 ? (
         <section className="trip-empty-state">
-          <h2>{t(trips.length ? "noOwnedTrips" : "emptyTrips")}</h2>
+          <h2>{t("emptyTrips")}</h2>
           <Link className="button button-primary" to="/trips/new">
             <Plus size={17} />
             {t("createTrip")}
@@ -66,7 +74,7 @@ export function MyTripsPage() {
         </section>
       ) : (
         <section className="trip-list" aria-label={t("myTrips")}>
-          {owned.map((trip) => (
+          {trips.map((trip) => (
             <Link
               className="trip-list-item trip-list-link"
               key={trip.id}
@@ -82,6 +90,10 @@ export function MyTripsPage() {
                 <p>
                   <CalendarBlank size={16} />
                   {formatDates(trip, t("dateNotSet"))}
+                </p>
+                <p>
+                  <Users size={16} aria-hidden="true" />
+                  {t("tripMembers")} · {counts[trip.id] ?? "—"}
                 </p>
               </div>
               <div className="trip-list-actions">

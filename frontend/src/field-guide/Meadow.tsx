@@ -1,14 +1,15 @@
+import { lazy, Suspense } from "react";
+import { VisitStamp, visitedDate } from "./VisitStamp";
 import { useFieldCopy } from "./copy";
 import {
-  useEffect,
+  useMemo,
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
 import { Link } from "react-router-dom";
-import { socialApi } from "../api/social";
-import { DESTINATION_SAMPLES } from "../data/destinations";
+import { useTripDestinations } from "../hooks/useTripDestinations";
+import { currentLanguage } from "../components/DestinationCard";
 import type { Trip } from "../types";
 import { landmarks, illustration } from "./landmarks";
 import wildlife from "./wildlife.json";
@@ -16,6 +17,7 @@ import { MeadowFence } from "./MeadowFence";
 import { planWalk, type Box } from "./meadowPaths";
 import { useMotion } from "./useMotion";
 
+const FootprintMap = lazy(() => import("./FootprintMap").then(module => ({ default:module.FootprintMap })));
 const ducks = wildlife.find((animal) => animal.kind === "duck")!;
 const animals = [
   ...wildlife,
@@ -170,205 +172,79 @@ function Wildlife({ plots }: { plots: number }) {
   );
 }
 
-function matchedDestination(name: string) {
-  const n = name.trim().toLowerCase();
-  return DESTINATION_SAMPLES.find((p) =>
-    [p.id, p.name.zh, p.name.en, landmarks[p.id]?.name].some(
-      (s) => s?.toLowerCase() === n,
-    ),
-  )?.id;
-}
-function tilePosition(i: number, n: number): CSSProperties {
-  if (n <= 3) return {};
-  const columns = n === 4 ? 2 : 3,
-    rows = Math.ceil(n / columns),
-    row = Math.floor(i / columns),
-    items = Math.min(columns, n - row * columns);
-  const width = Math.min(42, 94 / columns + 4);
-  const bottom = 3 + (rows - 1 - row) * (rows === 2 ? 31 : 24);
-  return {
-    width: width + "%",
-    height: Math.min(rows === 2 ? 68 : 52, 100 - bottom) + "%",
-    left:
-      50 + (((i % columns) - (items - 1) / 2) * 89) / columns - width / 2 + "%",
-    bottom: bottom + "%",
-    zIndex: row + 1,
-  };
-}
-export function Meadow({ trips }: { trips: Trip[] }) {
+export function Meadow({ trips, user }: { trips: Trip[]; user: number }) {
   const copy = useFieldCopy();
+  const [mapView, showMap] = useState(false);
+  const [, refreshStamp] = useState(0);
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null),
-    [tip, setTip] = useState<number | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const [routes, setRoutes] = useState<Record<number, string[] | null>>({});
-  const pages = Math.max(1, Math.ceil(trips.length / 4));
+  const { pins, unplaced, failed, loading, retry } = useTripDestinations(trips);
+  const places = useMemo(() => pins.map(pin => pin.place), [pins]);
+  const lang = currentLanguage();
+  const pages = Math.max(1, Math.ceil(places.length / 4));
   const current = Math.min(page, pages - 1);
-  const group = trips.slice(current * 4, current * 4 + 4);
-  const tipSlot = group.findIndex((t) => t.id === tip);
-  const shown = group.find((t) => t.id === selected) || group[0];
-  const keys = group.map((t) => t.id).join(",");
-  useEffect(() => {
-    let active = true;
-    setRoutes({});
-    if (keys)
-      keys
-        .split(",")
-        .map(Number)
-        .forEach((id) => {
-          void socialApi
-            .tripPlaces(id)
-            .then((days) => [
-              ...new Set(
-                days.flatMap((d) => d.places.map((p) => p.destinationId)),
-              ),
-            ])
-            .catch(() => null)
-            .then((stops) => {
-              if (active) setRoutes((prev) => ({ ...prev, [id]: stops }));
-            });
-        });
-    return () => {
-      active = false;
-    };
-  }, [keys, attempt]);
-  useEffect(() => {
-    const outside = (e: PointerEvent) => {
-      if (!(e.target instanceof Element) || !e.target.closest(".fg-plot"))
-        setTip(null);
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, []);
-  function stops(t: Trip) {
-    const fromRoute = routes[t.id];
-    const primary = matchedDestination(t.destination);
-    const ids = fromRoute || [];
-    return primary ? [primary, ...ids.filter((id) => id !== primary)] : ids;
-  }
+  const group = places.slice(current * 4, current * 4 + 4);
+
   return (
-    <section className="fg-meadow-card">
+    <section className="fg-meadow-card" aria-labelledby="personal-garden-heading">
       <header>
         <div>
-          <h2>{copy("行程草地")}</h2>
-          <p>
-            {trips.length
-              ? copy("指向地块，看行程名。点选地块，查看沿途地标。")
-              : copy("创建或加入行程后，沿途地标就会出现在草地上。")}
-          </p>
-        </div>
-      </header>
-      <div className="fg-meadow" aria-label={copy("旅行草地地图")}>
-        {group.map((t, slot) => {
-          const ids = stops(t).filter((id) => landmarks[id]);
-          return (
-            <button
-              key={t.id}
-              className={"fg-plot pos-" + slot + " count-" + ids.length}
-              aria-label={copy("查看指定行程地标").replace(
-                "{trip}",
-                () => t.title,
-              )}
-              aria-pressed={shown?.id === t.id}
-              onPointerEnter={(e) => {
-                if (e.pointerType !== "touch") setTip(t.id);
-              }}
-              onPointerLeave={(e) => {
-                if (e.pointerType !== "touch") setTip(null);
-              }}
-              onPointerDown={(e) => {
-                if (e.pointerType === "touch") setTip(t.id);
-              }}
-              onFocus={(e) => {
-                if (e.currentTarget.matches(":focus-visible")) setTip(t.id);
-              }}
-              onBlur={() => setTip(null)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setTip(null);
-              }}
-              onClick={() => setSelected(t.id)}
-            >
-              <MeadowFence side="back" />
-              {ids.map((id, i) => (
-                <img
-                  alt=""
-                  key={id}
-                  style={tilePosition(i, ids.length)}
-                  className={"building b" + i}
-                  src={illustration(id, "tile")}
-                />
-              ))}
-              <MeadowFence side="front" />
-            </button>
-          );
-        })}
-        <Wildlife plots={group.length} />
-        {tipSlot >= 0 && (
-          <span className={"fg-tip pos-" + tipSlot} aria-hidden="true">
-            {group[tipSlot].title}
-          </span>
-        )}
-      </div>
-      {pages > 1 && (
-        <div className="fg-pager">
-          <button
-            disabled={current === 0}
-            onClick={() => {
-              setPage(current - 1);
-              setTip(null);
-            }}
-          >
-            {copy("上一片")}
-          </button>
-          <span>
-            {current + 1} / {pages}
-          </span>
-          <button
-            disabled={current === pages - 1}
-            onClick={() => {
-              setPage(current + 1);
-              setTip(null);
-            }}
-          >
-            {copy("下一片")}
-          </button>
-        </div>
-      )}
-      {shown && (
-        <div className="fg-plotbook">
-          <div>
-            <h3>{copy("沿途地标")}</h3>
-            <Link to={"/trips/" + shown.id}>{copy("打开行程 →")}</Link>
-          </div>
-          {stops(shown).length > 0 ? (
-            <ul>
-              {stops(shown).map((id) => (
-                <li key={id}>
-                  {landmarks[id] ? (
-                    <>
-                      <img alt="" src={illustration(id, "tile")} />
-                      {copy(landmarks[id].name)}
-                    </>
-                  ) : (
-                    id
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>{copy("加入目的地后，这里会出现相应的地标。")}</p>
+          <h2 id="personal-garden-heading">{copy("旅行花园")}</h2>
+          {places.length > 0 && <p>{copy("行程目的地和停靠点都会出现在这里。到过以后，可以在「到访印记」里点亮小花。")}</p>}
+          {loading && !places.length && <p role="status">{copy("正在读取行程地点…")}</p>}
+          {!loading && !failed && !trips.length && (
+            <p>{copy("创建或加入一个行程，第一处目的地就会出现在这里。")}</p>
           )}
-          {routes[shown.id] === null && (
+          {failed && (
             <p role="status">
-              {copy("暂时未能读取沿途停靠点。")}{" "}
-              <button
-                className="fg-text"
-                onClick={() => setAttempt((a) => a + 1)}
-              >
+              {copy("部分行程地点暂时无法读取。")}{" "}
+              <button type="button" className="fg-text" onClick={retry}>
                 {copy("重试")}
               </button>
             </p>
           )}
+        </div>
+        {places.length > 0 && <button type="button" className="fg-text" onClick={() => showMap(!mapView)}>{copy(mapView ? "插画花园" : "福州足迹图")}</button>}
+      </header>
+      {mapView && places.length > 0 ? <Suspense fallback={<p>{copy("正在读取行程地点…")}</p>}><FootprintMap places={places}/></Suspense> : <div className="fg-meadow">
+        {group.map((place, slot) => {
+          const id = place.id;
+          const name = landmarks[id] ? copy(landmarks[id].name) : place.name[lang];
+          const visited = Boolean(visitedDate(user, id));
+          const label = name + " · " + copy(visited ? "已到访" : "计划中");
+          return (
+            <Link key={id} className={"fg-plot pos-" + slot + " count-1"}
+              aria-label={label} title={label} to={"/destinations/" + encodeURIComponent(id)}>
+              <MeadowFence side="back" />
+              {landmarks[id] && <img alt="" className="building b0" src={illustration(id, "tile")} />}
+              <MeadowFence side="front" />
+              {visited && <span className="fg-bloom" aria-hidden="true">✿</span>}
+              <span className="fg-garden-label">{name}</span>
+            </Link>
+          );
+        })}
+        <Wildlife plots={group.length} />
+      </div>}
+      {unplaced.length > 0 && <div className="fg-garden-unplaced">
+        <p>{copy("这些行程还没有匹配到景点。打开行程，添加停靠点后就能看到对应地标。")}</p>
+        <ul>{unplaced.map(trip => <li key={trip.id}>
+          <Link to={"/trips/" + trip.id}>{trip.title} · {trip.destination}</Link>
+        </li>)}</ul>
+      </div>}
+      {places.length > 0 && <details className="fg-note">
+        <summary>{copy("到访印记")}</summary>
+        {places.map(place => <VisitStamp key={place.id} user={user} id={place.id}
+          label={place.name[lang] + " · " + copy(visitedDate(user, place.id) ? "已到访" : "计划中")}
+          onChange={() => refreshStamp(n => n + 1)} />)}
+      </details>}
+      {!mapView && pages > 1 && (
+        <div className="fg-pager">
+          <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}>
+            {copy("上一片")}
+          </button>
+          <span aria-live="polite">{current + 1} / {pages}</span>
+          <button type="button" disabled={current === pages - 1} onClick={() => setPage(current + 1)}>
+            {copy("下一片")}
+          </button>
         </div>
       )}
     </section>
