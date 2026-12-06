@@ -1,4 +1,5 @@
 import {
+  Fragment,
   lazy,
   Suspense,
   useEffect,
@@ -18,7 +19,13 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
+import { TripRouteLeg, TripRouteModeLegend } from "../components/TripRouteLeg";
 import { tripDayColor } from "../components/trip-map-palette";
+import {
+  createTripRouteLeg,
+  isTripRouteMode,
+  type TripRouteMode,
+} from "../components/trip-route-legs";
 import type {
   TripMapCandidate,
   TripMapDay,
@@ -289,6 +296,33 @@ function TripPlacesPanel({
   const [moveError, setMoveError] = useState(false);
   const [destinationId, setDestinationId] = useState(DESTINATION_SAMPLES[0].id);
   const [addDayIndex, setAddDayIndex] = useState(0);
+  const legModeKey = `roammin:trip:${trip.id}:leg-modes`;
+  const [legModes, setLegModes] = useState<Record<string, TripRouteMode>>(
+    () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(legModeKey) ?? "{}");
+        return Object.fromEntries(
+          Object.entries(saved ?? {}).filter(
+            (entry): entry is [string, TripRouteMode] =>
+              isTripRouteMode(entry[1]),
+          ),
+        );
+      } catch {
+        return {};
+      }
+    },
+  );
+
+  function changeLegMode(legId: string, mode: TripRouteMode) {
+    const next = { ...legModes, [legId]: mode };
+    setLegModes(next);
+    try {
+      localStorage.setItem(legModeKey, JSON.stringify(next));
+    } catch {
+      // Keep the selection for this view if storage is unavailable.
+    }
+  }
+
   const { days, failed, busy } = places;
   const canEditMap = editable && !busy && !failed;
   const occupiedDestinationIds = useMemo(
@@ -607,6 +641,11 @@ function TripPlacesPanel({
       )}
       <div className="trip-route-panel">
         <p className="trip-route-heading">{t("tripRouteHeading")}</p>
+        {routeDays.some((day) =>
+          day.rows.some(
+            (row, index) => row.coords && day.rows[index + 1]?.coords,
+          ),
+        ) && <TripRouteModeLegend />}
         <ul className="trip-route">
           {routeDays.map((day) => (
             <li key={day.dayIndex} className="trip-route-day">
@@ -629,38 +668,63 @@ function TripPlacesPanel({
                 )}
               </p>
               <ul className="trip-route-stops">
-                {day.rows.map((row) => (
-                  <li key={row.placeId}>
-                    <button
-                      type="button"
-                      data-trip-map-day={day.dayIndex}
-                      data-trip-map-position={row.order - 1}
-                      className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
-                      aria-pressed={row.placeId === selectedPlaceId}
-                      onClick={() => onSelect(row.placeId)}
-                    >
-                      <span
-                        className="trip-route-number"
-                        style={
-                          {
-                            "--pin-color": tripDayColor(day.dayIndex),
-                          } as CSSProperties
-                        }
-                      >
-                        {row.order}
-                      </span>
-                      <span className="trip-route-text">
-                        <strong>{row.name}</strong>
-                        {row.district ? <small>{row.district}</small> : null}
-                      </span>
-                      {row.coords ? null : (
-                        <span className="trip-route-flag">
-                          {t("tripPlaceNoCoords")}
-                        </span>
+                {day.rows.map((row, index) => {
+                  const next = day.rows[index + 1];
+                  const leg =
+                    row.coords && next?.coords
+                      ? createTripRouteLeg(
+                          day.dayIndex,
+                          { placeId: row.placeId, coords: row.coords },
+                          { placeId: next.placeId, coords: next.coords },
+                          legModes,
+                        )
+                      : null;
+                  return (
+                    <Fragment key={row.placeId}>
+                      <li>
+                        <button
+                          type="button"
+                          data-trip-map-day={day.dayIndex}
+                          data-trip-map-position={row.order - 1}
+                          className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
+                          aria-pressed={row.placeId === selectedPlaceId}
+                          onClick={() => onSelect(row.placeId)}
+                        >
+                          <span
+                            className="trip-route-number"
+                            style={
+                              {
+                                "--pin-color": tripDayColor(day.dayIndex),
+                              } as CSSProperties
+                            }
+                          >
+                            {row.order}
+                          </span>
+                          <span className="trip-route-text">
+                            <strong>{row.name}</strong>
+                            {row.district ? (
+                              <small>{row.district}</small>
+                            ) : null}
+                          </span>
+                          {row.coords ? null : (
+                            <span className="trip-route-flag">
+                              {t("tripPlaceNoCoords")}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                      {leg && next && (
+                        <TripRouteLeg
+                          leg={leg}
+                          from={row.name}
+                          to={next.name}
+                          color={tripDayColor(day.dayIndex)}
+                          onModeChange={(mode) => changeLegMode(leg.id, mode)}
+                        />
                       )}
-                    </button>
-                  </li>
-                ))}
+                    </Fragment>
+                  );
+                })}
                 {editable && !failed ? (
                   <li
                     className="trip-route-drop-zone"
