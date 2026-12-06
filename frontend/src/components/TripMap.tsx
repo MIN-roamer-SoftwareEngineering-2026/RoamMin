@@ -22,6 +22,14 @@ export interface TripMapDay {
   points: TripMapPoint[];
 }
 
+/** Route geometry returned by the routing service, grouped by itinerary day. */
+export interface TripMapRoute {
+  /** 0-based day that owns this route geometry. */
+  dayIndex: number;
+  /** Ordered latitude/longitude pairs, normalized at the API boundary. */
+  coordinates: Array<[lat: number, lng: number]>;
+}
+
 export interface TripMapCandidate {
   destinationId: string;
   label: string;
@@ -34,6 +42,8 @@ const FUZHOU_CENTER: L.LatLngExpression = [26.08, 119.3];
 
 interface TripMapProps {
   days: TripMapDay[];
+  /** Real routing geometry. Direct point-to-point lines remain as a fallback. */
+  routes?: TripMapRoute[];
   candidates?: TripMapCandidate[];
   /** `trip_places.id` of the highlighted stop, or null. */
   selectedPlaceId: number | null;
@@ -47,6 +57,7 @@ interface TripMapProps {
 
 export function TripMap({
   days,
+  routes = [],
   candidates = [],
   selectedPlaceId,
   onSelect,
@@ -147,12 +158,19 @@ export function TripMap({
       }
       marker.addTo(layer);
     }
+    const routesByDay = new Map(
+      routes
+        .filter((route) => route.coordinates.length > 1)
+        .map((route) => [route.dayIndex, route.coordinates]),
+    );
+
     for (const day of days) {
       const color = tripDayColor(day.dayIndex);
-      const line = day.points.map((point): [number, number] => [
+      const directLine = day.points.map((point): [number, number] => [
         point.lat,
         point.lng,
       ]);
+      const line = routesByDay.get(day.dayIndex) ?? directLine;
       bounds.push(...line);
       if (line.length > 1) {
         L.polyline(line, {
@@ -238,7 +256,7 @@ export function TripMap({
     } else {
       map.setView(FUZHOU_CENTER, 12);
     }
-  }, [candidates, days, editable]);
+  }, [candidates, days, editable, routes]);
 
   useEffect(() => {
     const map = mapRef.current;
