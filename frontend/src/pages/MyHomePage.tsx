@@ -351,8 +351,8 @@ export function MyHomePage() {
           </button>
         ))}
       </section>
-      <Portrait key={user.id} user={user} />
-      {tripsOwner === user.id && <Meadow key={user.id} user={user.id} trips={trips} />}
+      <Portrait key={`portrait-${user.id}`} user={user} />
+      {tripsOwner === user.id && <Meadow key={`meadow-${user.id}`} user={user.id} trips={trips} />}
       {!loading && !error && <TravelDesk trips={owned} />}
       <div className="my-home-layout">
         <section className="my-home-main">
