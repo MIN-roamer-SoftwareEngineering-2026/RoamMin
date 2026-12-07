@@ -42,6 +42,18 @@ export interface TripMapCandidate {
 /** Colours come from the shared day palette so the list and the map always agree. */
 const FUZHOU_CENTER: L.LatLngExpression = [26.08, 119.3];
 
+/**
+ * Production serves this path through its own cached tile proxy. Keeping the
+ * browser on the same origin avoids relying on a visitor being able to reach
+ * OpenStreetMap's public tile hosts directly. A local/deployment-specific
+ * source can still be supplied without another frontend change.
+ */
+const MAP_TILE_URL =
+  import.meta.env.VITE_MAP_TILE_URL?.trim() || "/tiles/{z}/{x}/{y}.png";
+const MAP_TILE_ATTRIBUTION =
+  import.meta.env.VITE_MAP_TILE_ATTRIBUTION?.trim() ||
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
 type MapCoordinate = [lat: number, lng: number];
 
 /**
@@ -138,10 +150,9 @@ export function TripMap({
       zoomControl: true,
       attributionControl: true,
     }).setView(FUZHOU_CENTER, 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    L.tileLayer(MAP_TILE_URL, {
       maxZoom: 18,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: MAP_TILE_ATTRIBUTION,
     }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
