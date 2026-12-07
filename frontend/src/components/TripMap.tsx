@@ -40,6 +40,52 @@ export interface TripMapCandidate {
 /** Colours come from the shared day palette so the list and the map always agree. */
 const FUZHOU_CENTER: L.LatLngExpression = [26.08, 119.3];
 
+type MapCoordinate = [lat: number, lng: number];
+
+/**
+ * Keep the route meaningful when a routing provider is unavailable. A sampled
+ * quadratic Bezier makes stop-to-stop fallback legs visibly different from a
+ * road geometry without pretending to be turn-by-turn navigation.
+ */
+export function buildCurvedFallback(points: MapCoordinate[]): MapCoordinate[] {
+  if (points.length < 2) return points;
+
+  const curve: MapCoordinate[] = [points[0]];
+  for (let index = 1; index < points.length; index += 1) {
+    const start = points[index - 1];
+    const end = points[index];
+    const deltaLat = end[0] - start[0];
+    const deltaLng = end[1] - start[1];
+    const length = Math.hypot(deltaLat, deltaLng);
+    if (length === 0) continue;
+
+    // Alternate the bend so consecutive legs remain distinguishable.
+    const side = index % 2 === 0 ? -1 : 1;
+    const bend = Math.min(0.012, Math.max(0.002, length * 0.18)) * side;
+    const control: MapCoordinate = [
+      (start[0] + end[0]) / 2 - (deltaLng / length) * bend,
+      (start[1] + end[1]) / 2 + (deltaLat / length) * bend,
+    ];
+
+    for (let step = 1; step <= 8; step += 1) {
+      const t = step / 8;
+      const inverse = 1 - t;
+      curve.push([
+        inverse * inverse * start[0] + 2 * inverse * t * control[0] + t * t * end[0],
+        inverse * inverse * start[1] + 2 * inverse * t * control[1] + t * t * end[1],
+      ]);
+    }
+  }
+  return curve;
+}
+
+function hasRouteGeometry(
+  route: MapCoordinate[] | undefined,
+  stops: MapCoordinate[],
+) {
+  return Boolean(route && route.length > stops.length);
+}
+
 interface TripMapProps {
   days: TripMapDay[];
   /** Real routing geometry. Direct point-to-point lines remain as a fallback. */
@@ -166,11 +212,14 @@ export function TripMap({
 
     for (const day of days) {
       const color = tripDayColor(day.dayIndex);
-      const directLine = day.points.map((point): [number, number] => [
+      const directLine = day.points.map((point): MapCoordinate => [
         point.lat,
         point.lng,
       ]);
-      const line = routesByDay.get(day.dayIndex) ?? directLine;
+      const route = routesByDay.get(day.dayIndex);
+      const line = hasRouteGeometry(route, directLine)
+        ? route!
+        : buildCurvedFallback(directLine);
       bounds.push(...line);
       if (line.length > 1) {
         L.polyline(line, {
