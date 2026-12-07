@@ -109,6 +109,12 @@ One possible cause is missing provider configuration. In the PowerShell window u
 
 If any result is `False`, set the missing value using the [AI setup guide](docs/AI_ASSISTANT.md), restart the backend in that window, and retry while signed in. If all three are present and the error persists, check the backend log and provider availability.
 
+## Demo accounts
+
+For a fresh local H2 database, register two test accounts in the app. Sign in with the first account, create a trip, and invite the second account by username. Then sign in with the second account and confirm that the shared trip appears in My Trips.
+
+For a public Beta deployment, use only team-approved demo accounts. Share passwords through the team's private channel; never commit passwords, JWT secrets, or provider API keys to this repository.
+
 ## Current scope
 
 - Authentication: register, login, current user, logout on the client
