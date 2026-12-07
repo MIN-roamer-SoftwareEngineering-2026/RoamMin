@@ -4,7 +4,7 @@ The trip map owns markers, day colors, selection, and the fallback straight-line
 
 ## Request
 
-`POST /api/routes`
+`POST /api/v1/routes`
 
 ```json
 {
@@ -33,6 +33,18 @@ The trip map owns markers, day colors, selection, and the fallback straight-line
 ```
 
 Response geometry uses standard GeoJSON `[longitude, latitude]` pairs. `requestTripRoute` validates and converts it to Leaflet's `[latitude, longitude]` format before passing it to `TripMap`.
+
+The endpoint requires the existing Bearer login token and uses the project's standard `ApiResponse` envelope:
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": { "dayIndex": 0, "coordinates": [[119.2978, 26.0806], [119.3111, 26.0567]] }
+}
+```
+
+The current backend implementation is an integration-safe geometry preview: it returns the submitted stops joined in itinerary order. It is intentionally not described as road or turn-by-turn navigation. A later routing-provider integration can replace its internal geometry generation without changing the request or response contract.
 
 ## Map handoff
 

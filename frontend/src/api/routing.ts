@@ -1,4 +1,6 @@
 import type { TripMapRoute } from "../components/TripMap";
+import type { ApiResponse } from "../types";
+import { http, unwrap } from "./http";
 
 export type TravelMode = "driving" | "walking" | "cycling" | "transit";
 
@@ -21,8 +23,7 @@ interface RoutingResponse {
 
 /**
  * Fetches and normalizes backend route geometry before Leaflet receives it.
- * The relative URL keeps local, preview, and deployed clients on their
- * existing API origin.
+ * The shared HTTP client provides the API prefix and current login token.
  */
 export async function requestTripRoute(
   request: RoutingRequest,
@@ -30,17 +31,9 @@ export async function requestTripRoute(
 ): Promise<TripMapRoute | null> {
   if (request.stops.length < 2) return null;
 
-  const response = await fetch("/api/routes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-    signal,
-  });
-  if (!response.ok) {
-    throw new Error(`Route service failed with HTTP ${response.status}`);
-  }
-
-  const payload = (await response.json()) as RoutingResponse;
+  const payload = await unwrap<RoutingResponse>(
+    http.post<ApiResponse<RoutingResponse>>("/routes", request, { signal }),
+  );
   if (
     payload.dayIndex !== request.dayIndex ||
     !Array.isArray(payload.coordinates) ||
