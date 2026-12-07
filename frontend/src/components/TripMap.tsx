@@ -26,6 +26,8 @@ export interface TripMapDay {
 export interface TripMapRoute {
   /** 0-based day that owns this route geometry. */
   dayIndex: number;
+  /** Optional per-leg key. A day can contain multiple independently routed legs. */
+  legId?: string;
   /** Ordered latitude/longitude pairs, normalized at the API boundary. */
   coordinates: Array<[lat: number, lng: number]>;
 }
@@ -79,11 +81,10 @@ export function buildCurvedFallback(points: MapCoordinate[]): MapCoordinate[] {
   return curve;
 }
 
-function hasRouteGeometry(
-  route: MapCoordinate[] | undefined,
-  stops: MapCoordinate[],
-) {
-  return Boolean(route && route.length > stops.length);
+function hasRouteGeometry(route: MapCoordinate[]) {
+  // Two points are the same direct segment the fallback replaces. A provider
+  // geometry contains sampled intermediate points and may be rendered as-is.
+  return route.length > 2;
 }
 
 interface TripMapProps {
@@ -204,24 +205,23 @@ export function TripMap({
       }
       marker.addTo(layer);
     }
-    const routesByDay = new Map(
-      routes
-        .filter((route) => route.coordinates.length > 1)
-        .map((route) => [route.dayIndex, route.coordinates]),
-    );
-
     for (const day of days) {
       const color = tripDayColor(day.dayIndex);
       const directLine = day.points.map((point): MapCoordinate => [
         point.lat,
         point.lng,
       ]);
-      const route = routesByDay.get(day.dayIndex);
-      const line = hasRouteGeometry(route, directLine)
-        ? route!
-        : buildCurvedFallback(directLine);
-      bounds.push(...line);
-      if (line.length > 1) {
+      const fallback = buildCurvedFallback(directLine);
+      const geometries = routes
+        .filter(
+          (route) =>
+            route.dayIndex === day.dayIndex && hasRouteGeometry(route.coordinates),
+        )
+        .map((route) => route.coordinates);
+      const lines = geometries.length > 0 ? geometries : [fallback];
+      for (const line of lines) {
+        bounds.push(...line);
+        if (line.length < 2) continue;
         L.polyline(line, {
           color,
           weight: 4,
