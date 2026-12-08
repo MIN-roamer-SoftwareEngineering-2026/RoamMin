@@ -1,5 +1,7 @@
 # MIN-roamer
 
+[![CI](https://github.com/MIN-roamer-SoftwareEngineering-2026/RoamMin/actions/workflows/ci.yml/badge.svg)](https://github.com/MIN-roamer-SoftwareEngineering-2026/RoamMin/actions/workflows/ci.yml)
+
 Travel planning and social platform. The project is split into a React frontend and a Spring Boot backend.
 
 ## Requirements
