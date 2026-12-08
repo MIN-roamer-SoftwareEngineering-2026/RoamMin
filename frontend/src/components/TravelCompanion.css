@@ -179,3 +179,20 @@
   from { opacity: 0.35; transform: translate(-50%, 0); }
   to { opacity: 1; transform: translate(-50%, -5px); }
 }
+
+
+.travel-companion-slot {
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+.travel-companion--standing[data-parked="true"] {
+  cursor: grab;
+}
+
+
+.travel-companion--floating {
+  position: fixed;
+  z-index: 9999;
+  margin: 0;
+}

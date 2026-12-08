@@ -1,5 +1,6 @@
 import { useFieldCopy } from "../field-guide/copy";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { CompanionRail } from "./CompanionRail";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
@@ -119,10 +120,17 @@ export function TravelCompanion(props: CompanionProps) {
   const copy = useFieldCopy();
   const visible = useSyncExternalStore(subscribe, isVisible);
   const sprite = useRef<HTMLImageElement>(null);
+  const floating = useRef<HTMLImageElement>(null);
   const session = useRef<DragSession | null>(null);
   const frame = useRef<number | null>(null);
   const suppressClick = useRef(false);
   const [drag, setDrag] = useState<DragVisual | null>(null);
+  const [rest, setRest] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -142,7 +150,7 @@ export function TravelCompanion(props: CompanionProps) {
   }
 
   function greet() {
-    const img = sprite.current;
+    const img = sprite.current ?? floating.current;
     if (!img || !img.animate || img.getAnimations().length) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       img.animate([{ opacity: 0.75 }, { opacity: 1 }], 180);
@@ -160,9 +168,15 @@ export function TravelCompanion(props: CompanionProps) {
     return Math.min(Math.max(8, left), Math.max(8, window.innerWidth - width - 8));
   }
 
-  function finishDrag() {
+  function finishDrag(spot?: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }) {
     session.current = null;
     setDrag(null);
+    if (spot) setRest(spot);
     window.setTimeout(() => {
       suppressClick.current = false;
     }, 0);
@@ -220,13 +234,27 @@ export function TravelCompanion(props: CompanionProps) {
                 ? { ...prev, phase: "dizzy", top: floor, left, spin: 0 }
                 : prev,
             );
-            window.setTimeout(finishDrag, 1000);
+            window.setTimeout(
+              () =>
+                finishDrag({
+                  left,
+                  top: floor,
+                  width: current.width,
+                  height: current.height,
+                }),
+              1000,
+            );
           }
           return;
         }
       }
       if (now - startedAt > 6000) {
-        finishDrag();
+        finishDrag({
+          left,
+          top,
+          width: current.width,
+          height: current.height,
+        });
         return;
       }
       setDrag((prev) =>
@@ -320,7 +348,10 @@ export function TravelCompanion(props: CompanionProps) {
         type="button"
         className="travel-companion travel-companion--standing"
         aria-label={copy("和小旅伴打招呼")}
-        data-state={drag ? drag.phase : "idle"}
+        data-state={drag ? drag.phase : rest ? "parked" : "idle"}
+        style={{
+          visibility: drag || rest ? "hidden" : "visible",
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -335,34 +366,63 @@ export function TravelCompanion(props: CompanionProps) {
           src={buddy}
           alt=""
           draggable={false}
-          style={{ visibility: drag ? "hidden" : "visible" }}
         />
       </button>
-      {drag && (
-        <span
-          className={"travel-companion-drag is-" + drag.phase}
-          data-testid="companion-drag"
-          aria-hidden="true"
-          style={{
-            width: drag.width,
-            height: drag.height,
-            transform: [
-              `translate3d(${drag.left}px, ${drag.top}px, 0)`,
-              `rotate(${
-                drag.phase === "dragging"
-                  ? drag.tilt
-                  : drag.phase === "dizzy"
-                    ? 0
-                    : drag.spin
-              }deg)`,
-              `scale(${drag.phase === "landing" ? 1.12 : 1 / Math.sqrt(drag.stretch)}, ${
-                drag.phase === "landing" ? 0.82 : drag.stretch
-              })`,
-            ].join(" "),
-          }}
-        >
-          <img src={buddy} alt="" draggable={false} />
-        </span>
+      {createPortal(
+        <>
+          {rest && (
+            <button
+              type="button"
+              className="travel-companion travel-companion--standing travel-companion--floating"
+              aria-label={copy("和小旅伴打招呼")}
+              data-state={drag ? drag.phase : "parked"}
+              style={{
+                left: rest.left,
+                top: rest.top,
+                width: rest.width,
+                height: rest.height,
+                opacity: drag ? 0 : 1,
+              }}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onClick={() => {
+                if (suppressClick.current) return;
+                greet();
+              }}
+            >
+              <img ref={floating} src={buddy} alt="" draggable={false} />
+            </button>
+          )}
+          {drag && (
+            <span
+              className={"travel-companion-drag is-" + drag.phase}
+              data-testid="companion-drag"
+              aria-hidden="true"
+              style={{
+                width: drag.width,
+                height: drag.height,
+                transform: [
+                  `translate3d(${drag.left}px, ${drag.top}px, 0)`,
+                  `rotate(${
+                    drag.phase === "dragging"
+                      ? drag.tilt
+                      : drag.phase === "dizzy"
+                        ? 0
+                        : drag.spin
+                  }deg)`,
+                  `scale(${drag.phase === "landing" ? 1.12 : 1 / Math.sqrt(drag.stretch)}, ${
+                    drag.phase === "landing" ? 0.82 : drag.stretch
+                  })`,
+                ].join(" "),
+              }}
+            >
+              <img src={buddy} alt="" draggable={false} />
+            </span>
+          )}
+        </>,
+        document.body,
       )}
     </>
   );
