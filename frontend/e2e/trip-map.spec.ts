@@ -190,6 +190,35 @@ async function attachScreenshot(
   await testInfo.attach(name, { path: file, contentType: "image/png" });
 }
 
+async function dragStopToDay(page: Page, title: string, dayIndex: number) {
+  const source = page.locator(`.trip-map-marker[title="${title}"]`);
+  const target = page.locator(
+    `.trip-map-day-targets button[data-trip-map-day="${dayIndex}"]`,
+  );
+  await expect(source).toBeVisible();
+  await source.click();
+  await expect(target).toBeEnabled();
+  await expect(target).toBeVisible();
+
+  const sourceBox = await source.boundingBox();
+  const targetBox = await target.boundingBox();
+  expect(sourceBox).not.toBeNull();
+  expect(targetBox).not.toBeNull();
+
+  const startX = sourceBox!.x + sourceBox!.width / 2;
+  const startY = sourceBox!.y + sourceBox!.height / 2;
+  const endX = targetBox!.x + targetBox!.width / 2;
+  const endY = targetBox!.y + targetBox!.height / 2;
+
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 20, startY + 12, { steps: 8 });
+  await page.waitForTimeout(250);
+  await page.mouse.move(endX, endY, { steps: 30 });
+  await page.waitForTimeout(250);
+  await page.mouse.up();
+}
+
 test.describe.serial("trip map planning", () => {
   test.beforeAll(async ({ request }) => {
     owner = await register(request, "mapowner");
@@ -283,10 +312,71 @@ test.describe.serial("trip map planning", () => {
       );
       await expect(page.locator(".leaflet-overlay-pane path")).toHaveCount(2);
 
+      const pathGeometryBeforeMove = await page
+        .locator(".leaflet-overlay-pane path")
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("d")));
+      const movedMarker = page.locator(
+        '.trip-map-marker[title="鼓山"] .trip-map-pin',
+      );
+      const dayTwoMarker = page.locator(
+        '.trip-map-marker[title="福州西湖公园"] .trip-map-pin',
+      );
+      const oldPinColor = await movedMarker.evaluate((node) =>
+        node.style.getPropertyValue("--pin-color"),
+      );
+      const dayTwoColor = await dayTwoMarker.evaluate((node) =>
+        node.style.getPropertyValue("--pin-color"),
+      );
+      expect(oldPinColor).not.toBe(dayTwoColor);
+
+      await dragStopToDay(page, "鼓山", 1);
+      const routeDays = page.locator(".trip-route-day");
+      await expect(routeDays.nth(0)).toContainText("2 站");
+      await expect(routeDays.nth(1)).toContainText("3 站");
+      await expect(
+        page.locator('.trip-map-marker[title="鼓山"] .trip-map-pin'),
+      ).toHaveText("3");
+      await expect
+        .poll(() =>
+          page
+            .locator(".leaflet-overlay-pane path")
+            .evaluateAll((nodes) =>
+              nodes.map((node) => node.getAttribute("d")),
+            ),
+        )
+        .not.toEqual(pathGeometryBeforeMove);
+      await expect
+        .poll(() =>
+          page
+            .locator('.trip-map-marker[title="鼓山"] .trip-map-pin')
+            .evaluate((node) => node.style.getPropertyValue("--pin-color")),
+        )
+        .toBe(dayTwoColor);
+      const orderAfterDrag = await page
+        .locator(".trip-route-row")
+        .allInnerTexts();
+      await attachScreenshot(page, testInfo, "03-two-day-after-drag");
+
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await waitForMap(page);
+      expect(
+        await page.locator(".trip-route-row").allInnerTexts(),
+        "cross-day order must survive a reload",
+      ).toEqual(orderAfterDrag);
+      await expect(page.locator(".trip-route-day").nth(0)).toContainText(
+        "2 站",
+      );
+      await expect(page.locator(".trip-route-day").nth(1)).toContainText(
+        "3 站",
+      );
+      await expect(
+        page.locator('.trip-map-marker[title="鼓山"] .trip-map-pin'),
+      ).toHaveText("3");
+
       await page.getByRole("button", { name: "浅色", exact: true }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
       await expect(page.locator(".leaflet-overlay-pane path")).toHaveCount(2);
-      await attachScreenshot(page, testInfo, "03-two-day-light");
+      await attachScreenshot(page, testInfo, "04-two-day-light");
 
       await page.setViewportSize({ width: 390, height: 900 });
       await expect
@@ -302,7 +392,7 @@ test.describe.serial("trip map planning", () => {
         .locator(".trip-map")
         .evaluate((node) => node.getBoundingClientRect().width);
       expect(mapWidth).toBeLessThan(390);
-      await attachScreenshot(page, testInfo, "04-two-day-mobile");
+      await attachScreenshot(page, testInfo, "05-two-day-mobile");
       expect(pageErrors, "map pages should not raise uncaught errors").toEqual(
         [],
       );
@@ -321,11 +411,13 @@ test.describe.serial("trip map planning", () => {
       });
       const overlay = page.locator(".trip-places-overlay");
       await expect(overlay).toBeVisible();
-      await expect(overlay).toContainText("行程地点与地图将在这里展示");
+      await expect(overlay).toContainText(
+        "还没有地点：点地图上的 ＋，或用下方「添加地点」加入第一站。",
+      );
       await expect(page.locator(".trip-map.leaflet-container")).toBeVisible();
       await expect(page.locator(".trip-map-marker")).toHaveCount(0);
       await expect(page.locator(".leaflet-overlay-pane path")).toHaveCount(0);
-      await attachScreenshot(page, testInfo, "05-empty-placeholder");
+      await attachScreenshot(page, testInfo, "06-empty-placeholder");
     } finally {
       await context.close();
     }
@@ -360,7 +452,7 @@ test.describe.serial("trip map planning", () => {
         "该行程不存在，或你没有访问权限。",
       );
       await expect(page.locator(".trip-map")).toHaveCount(0);
-      await attachScreenshot(page, testInfo, "06-non-member-denied");
+      await attachScreenshot(page, testInfo, "07-non-member-denied");
     } finally {
       await context.close();
     }

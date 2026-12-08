@@ -94,7 +94,7 @@ test("owner creates a Fuzhou trip, invites B, B sees the joined trip", async (
     const duplicateNotice = owner.page.getByRole("dialog");
     await expect(duplicateNotice).toContainText(/已是成员|Already a member/);
     await expect(duplicateNotice).toContainText(
-      /已经是行程成员|already a member of this trip/,
+      /已经是行程成员|already joined the trip/,
     );
     await duplicateNotice
       .getByRole("button", { name: /知道了|Got it/ })

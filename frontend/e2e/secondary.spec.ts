@@ -65,7 +65,9 @@ test("language switch renders English copy", async ({ browser }) => {
   try {
     await owner.page.goto(`${env.baseURL}/my`);
     await owner.page.getByRole("button", { name: "EN", exact: true }).click();
-    await expect(owner.page.getByText("Log out").first()).toBeVisible();
+    await expect(
+      owner.page.getByRole("link", { name: "My trips" }).first(),
+    ).toBeVisible();
   } finally {
     await closeRole(owner);
   }
