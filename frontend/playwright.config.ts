@@ -55,6 +55,9 @@ export default defineConfig({
     // No backend / no accounts required: proves Playwright + Vite are wired.
     { name: "smoke", testMatch: /smoke\.spec\.ts/ },
 
+    // Self-registers temporary accounts and seeds trip places through the API.
+    { name: "map", testMatch: /trip-map\.spec\.ts/ },
+
     // Logs both accounts in once and stores their session.
     { name: "setup", testMatch: /auth\.setup\.ts/ },
 

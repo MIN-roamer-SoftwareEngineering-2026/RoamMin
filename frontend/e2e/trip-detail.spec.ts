@@ -54,10 +54,17 @@ test("trip detail supports navigation, refresh, members, expenses and both langu
     await expect(
       detail.getByRole("region", { name: "Trip members · 2" }),
     ).toBeVisible();
-    await expect(detail.getByRole("region", { name: "Places" })).toBeVisible();
-    const placePanel = detail.getByRole("region", { name: "Places" });
+    const placePanel = detail.getByRole("region", {
+      name: "Places",
+      exact: true,
+    });
+    await expect(placePanel).toBeVisible();
+    await expect(
+      detail.getByRole("region", { name: "Map of the trip places" }),
+    ).toBeVisible();
     await placePanel
-      .getByLabel("Place", { exact: true })
+      .locator(".trip-map-controls select")
+      .first()
       .selectOption("gushan");
     await placePanel.getByRole("button", { name: "Add place" }).click();
     await expect(placePanel.locator(".trip-route-row")).toHaveCount(1);

@@ -198,7 +198,7 @@ const TWO_DAY = [
     );
     assert.match(
       await page.locator(".trip-places-overlay").innerText(),
-      /行程地点与地图将在这里展示/,
+      /还没有地点[\s\S]*添加地点/,
       "the overlay explains what is missing",
     );
     assert.equal(

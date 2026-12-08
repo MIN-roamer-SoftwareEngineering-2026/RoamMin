@@ -22,6 +22,18 @@
 | smoke: login page renders | 环境可用性 | `frontend/e2e/smoke.spec.ts` |
 | main-flow: create → invite → joined | TC-01 ~ TC-09（含重复邀请、越权 403、移除成员） | `frontend/e2e/main-flow.spec.ts` |
 | secondary: 边界与兼容 | P1 未登录/空表单/401、P2 深浅色/中英文/375px | `frontend/e2e/secondary.spec.ts` |
+| map: 地图路线与交互 | MAP-01 | `frontend/e2e/trip-map.spec.ts` |
+
+## 地图规划自动化（Issue #65）
+
+地图用例通过注册临时账号、`POST /trips` 和 `POST /trips/{id}/places` 直接造数。测试使用独立的 `map` Playwright project，不会复用或污染双账号主流程登录态。
+
+| 编号 | 用例 | 操作步骤 | 预期结果 | 状态 |
+| --- | --- | --- | --- | --- |
+| MAP-01 | 按天路线与联动 | 创建一日四站、两日五站，打开详情页；点击 marker 和路线行；刷新并切换浅色主题；切换到 390px | 第 2 天编号从 1 重排；每日一条不同颜色折线；marker/行双向高亮；刷新顺序保持；主题切换不丢线；无横向溢出 | 通过 |
+
+当前 `verify-trip-map.cjs` 继续保留为独立的浏览器冒烟检查；正式回归以 `frontend/e2e/trip-map.spec.ts` 为准。
+跨天拖拽、空行程和非成员权限由 #65 后续 PR 补充。
 
 ## 本地预演（11/22–23）
 
