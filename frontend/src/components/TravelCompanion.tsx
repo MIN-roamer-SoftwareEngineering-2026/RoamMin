@@ -85,7 +85,7 @@ const AIR_DRAG = 0.995;
 const MIN_LAUNCH = 160; // px/s, keeps a short drop visible
 
 type DragVisual = {
-  phase: "dragging" | "falling" | "landing";
+  phase: "dragging" | "falling" | "landing" | "dizzy";
   left: number;
   top: number;
   width: number;
@@ -93,6 +93,7 @@ type DragVisual = {
   homeTop: number;
   tilt: number;
   stretch: number;
+  spin: number;
 };
 
 type DragSession = {
@@ -168,40 +169,76 @@ export function TravelCompanion(props: CompanionProps) {
   }
 
   function startFall(current: DragSession) {
-    const homeTop = current.homeTop;
-    if (current.top >= homeTop - 2) {
-      finishDrag();
-      return;
-    }
+    const floor = window.innerHeight - current.height - 8;
+    const maxX = Math.max(8, window.innerWidth - current.width - 8);
+    let left = clampX(current.left, current.width);
     let top = current.top;
-    let left = current.left;
-    let vy = Math.min(Math.max(current.vy, MIN_LAUNCH), 2600);
-    let vx = current.vx * 0.25;
+    let vx = Math.max(-1800, Math.min(1800, current.vx));
+    let vy = Math.min(Math.max(current.vy, MIN_LAUNCH), 2400);
+    let spin = Math.max(-18, Math.min(18, vx * 0.02));
     let last = performance.now();
+    const startedAt = last;
+    let settled = false;
     setDrag((prev) =>
-      prev ? { ...prev, phase: "falling", stretch: 1 + vy / 12000 } : prev,
+      prev ? { ...prev, phase: "falling", spin } : prev,
     );
     const step = (now: number) => {
       const dt = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
       last = now;
       vy += GRAVITY * dt;
       vy *= AIR_DRAG;
+      left += vx * dt;
       top += vy * dt;
-      left = clampX(left + vx * dt, current.width);
-      vx *= 0.96;
-      if (top >= homeTop) {
-        const impact = Math.min(1, vy / 1800);
-        setDrag((prev) =>
-          prev
-            ? { ...prev, phase: "landing", top: homeTop, left, stretch: impact }
-            : prev,
-        );
-        window.setTimeout(finishDrag, 260);
+      spin = Math.max(-22, Math.min(22, spin * 0.985 + vx * 0.0015));
+      if (left <= 8) {
+        left = 8;
+        vx = Math.abs(vx) * 0.55;
+      }
+      if (left >= maxX) {
+        left = maxX;
+        vx = -Math.abs(vx) * 0.55;
+      }
+      if (top <= -current.height) {
+        top = -current.height;
+        vy = Math.abs(vy) * 0.35;
+      }
+      if (top >= floor) {
+        top = floor;
+        if (Math.abs(vy) > 260) {
+          vy = -Math.abs(vy) * 0.5;
+          vx *= 0.72;
+          spin = Math.max(-22, Math.min(22, spin + Math.sign(vx || 1) * 3));
+        } else {
+          vy = 0;
+          vx *= 0.8;
+        }
+        if (Math.abs(vy) < 18 && Math.abs(vx) < 24) {
+          if (!settled) {
+            settled = true;
+            setDrag((prev) =>
+              prev
+                ? { ...prev, phase: "dizzy", top: floor, left, spin: 0 }
+                : prev,
+            );
+            window.setTimeout(finishDrag, 1000);
+          }
+          return;
+        }
+      }
+      if (now - startedAt > 6000) {
+        finishDrag();
         return;
       }
       setDrag((prev) =>
         prev
-          ? { ...prev, top, left, stretch: Math.min(1.14, 1 + vy / 9000) }
+          ? {
+              ...prev,
+              phase: top >= floor - 1 ? "landing" : "falling",
+              left,
+              top,
+              spin,
+              stretch: Math.min(1.14, 1 + Math.abs(vy) / 9000),
+            }
           : prev,
       );
       frame.current = requestAnimationFrame(step);
@@ -259,6 +296,7 @@ export function TravelCompanion(props: CompanionProps) {
       homeTop: current.homeTop,
       tilt: Math.max(-14, Math.min(14, dx * 0.06)),
       stretch: 1,
+      spin: 0,
     });
   }
 
@@ -313,9 +351,9 @@ export function TravelCompanion(props: CompanionProps) {
               `rotate(${
                 drag.phase === "dragging"
                   ? drag.tilt
-                  : drag.phase === "falling"
-                    ? drag.tilt * 1.6
-                    : 0
+                  : drag.phase === "dizzy"
+                    ? 0
+                    : drag.spin
               }deg)`,
               `scale(${drag.phase === "landing" ? 1.12 : 1 / Math.sqrt(drag.stretch)}, ${
                 drag.phase === "landing" ? 0.82 : drag.stretch
