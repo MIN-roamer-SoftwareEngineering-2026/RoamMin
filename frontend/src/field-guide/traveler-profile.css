@@ -1,26 +1,26 @@
 .traveler-profile {
   --paper: #fffdf7;
   --sheet: #fff;
-  --print: #202c29;
-  --caption: #52635b;
-  --rule: #d3ded6;
-  --jade: #225d4d;
+  --print: #20282c;
+  --caption: #525d63;
+  --rule: #d3dade;
+  --jade: #21485e;
   --on-jade: #fff;
-  --wash: #eff5ef;
-  --field-edge: #87988d;
+  --wash: #eff3f5;
+  --field-edge: #879298;
   color: var(--print);
   font: 400 16px/1.55 var(--fg-sans);
 }
 [data-theme="dark"] .traveler-profile {
-  --paper: #202d29;
+  --paper: #20282d;
   --sheet: #1a2328;
-  --print: #f0f3ed;
-  --caption: #b6c8c0;
-  --rule: #42544e;
-  --jade: #a4d5ba;
-  --on-jade: #15291e;
-  --wash: #25342e;
-  --field-edge: #82988b;
+  --print: #edf1f3;
+  --caption: #b6c1c8;
+  --rule: #424d54;
+  --jade: #a4c3d5;
+  --on-jade: #152229;
+  --wash: #252f34;
+  --field-edge: #829098;
 }
 .traveler-profile .back-link {
   color: var(--caption);
@@ -58,7 +58,7 @@
   height: clamp(88px, 8.5vw, 120px);
   overflow: hidden;
   border-bottom: 1px solid var(--rule);
-  background: #d6dfcd;
+  background: #cdd8df;
 }
 .traveler-card-art img {
   width: 100%;
@@ -79,7 +79,7 @@
   align-items: center;
   gap: 4px;
   background: #fffdf2ed;
-  color: #234537;
+  color: #233945;
   padding: 3px 8px;
   border-radius: 4px;
   font: 540 12px/1.5 var(--fg-sans);

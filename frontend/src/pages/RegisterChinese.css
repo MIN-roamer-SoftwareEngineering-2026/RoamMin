@@ -1,21 +1,21 @@
 .app-frame:has(.rg-page) {
-  --rg-paper: #faf9f5;
-  --rg-ink: #203a36;
-  --rg-secondary: #52635b;
-  --rg-line: #bac7bd;
-  --rg-accent: #1f6052;
+  --rg-paper: #f7fafc;
+  --rg-ink: #20313a;
+  --rg-secondary: #525d63;
+  --rg-line: #bac2c7;
+  --rg-accent: #1e4861;
   --rg-on-accent: #fff;
   --rg-card: #fff;
   background: var(--rg-paper);
 }
 :root[data-theme="dark"] .app-frame:has(.rg-page) {
-  --rg-paper: #1b2422;
-  --rg-ink: #edf2eb;
-  --rg-secondary: #b3c5b9;
-  --rg-line: #596e63;
-  --rg-accent: #a4d5ba;
-  --rg-on-accent: #142a21;
-  --rg-card: #23322d;
+  --rg-paper: #1b2124;
+  --rg-ink: #ebeff2;
+  --rg-secondary: #b3bec5;
+  --rg-line: #59666e;
+  --rg-accent: #a4c3d5;
+  --rg-on-accent: #14222a;
+  --rg-card: #232d32;
 }
 .app-frame:has(.rg-page) .topbar {
   background: var(--rg-paper);
@@ -137,7 +137,7 @@
   aspect-ratio: 638/382;
   overflow: hidden;
   border-radius: 14px;
-  background: #d8dcd4;
+  background: #d4d9dc;
   touch-action: pan-y;
 }
 .rg-slide,
@@ -179,10 +179,10 @@
   bottom: 7px;
   line-height: 1.35;
   font-size: clamp(9px, 0.8vw, 10.5px);
-  color: #fafaf7;
+  color: #f7f9fa;
 }
 .rg-credit.dark {
-  color: #101210;
+  color: #101112;
 }
 .rg-credit a {
   color: inherit;
@@ -222,7 +222,7 @@
   box-sizing: content-box;
   padding: 9px;
   border-radius: 50%;
-  background: rgb(20 33 30 / 62%);
+  background: rgb(20 28 33 / 62%);
   opacity: 0;
   transition: opacity 0.18s ease;
 }
