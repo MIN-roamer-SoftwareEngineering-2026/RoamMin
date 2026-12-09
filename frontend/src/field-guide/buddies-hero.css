@@ -1,0 +1,150 @@
+/* 查找旅伴 · 主视觉与公开邀约卡片
+   落地位置：frontend/src/field-guide/buddies-hero.css
+   由 guide.css 顶部 @import "./buddies-hero.css"; 引入。
+
+   只用 fg-* token：.fg-buddies 已在 guide.css 里把 --bg / --surface / --text /
+   --border / --accent 覆写成暖米白 + 墨青（深色主题自动换另一套），所以这里
+   不写任何字面色，避免和模块配色脱钩。
+
+   版式沿用同文件里 .fg-home-hero 的做法：文字一栏、照片一栏，文字压在色块
+   上而不是压在人身上 —— 不叠遮罩，就不存在遮罩不够或过头的对比度问题。 */
+
+.fg-buddies .fg-buddies-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  align-items: stretch;
+  min-height: clamp(236px, 27vw, 330px);
+  margin: 0 0 clamp(18px, 3vw, 30px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--fg-warm);
+}
+
+.fg-buddies-hero-copy {
+  align-self: center;
+  max-width: 46ch;
+  padding: clamp(22px, 3.4vw, 46px);
+}
+
+.fg-buddies-hero-kicker {
+  margin: 0 0 7px;
+  font: 650 12px/1.4 var(--fg-sans);
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+/* 字号 / 行高 / 衬线族沿用 guide.css 的 `.fg-buddies h1`，这里只管版式。 */
+.fg-buddies-hero h1 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.fg-buddies-hero-lead {
+  margin: 10px 0 0;
+  font-size: clamp(14px, 1.1vw, 16px);
+  line-height: 1.68;
+  color: var(--text-secondary);
+}
+
+.fg-buddies-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fg-buddies-hero-tags li {
+  padding: 5px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* 四人背影在画面中偏左，右侧是海岸线与路灯：切一半两边都不空。 */
+.fg-buddies-hero img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 54% 50%;
+}
+
+/* ---- 第二阶段：公开邀约流（配合 GET /buddy/public） ------------------ */
+
+.fg-buddies-feed {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fg-buddies-feed li {
+  position: relative;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.fg-buddies-feed h3 {
+  margin: 2px 30px 6px 0;
+  font: 700 clamp(17px, 1.5vw, 21px)/1.4 var(--fg-serif);
+  color: var(--text);
+}
+
+.fg-buddies-feed p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+.fg-buddies-feed .fg-feed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.fg-match {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft-surface);
+  color: var(--accent);
+  font: 650 12px/1 var(--fg-sans);
+}
+
+/* ---- 窄屏：照片变成顶部横条，文字落回色块 ---------------------------- */
+
+@media (max-width: 760px) {
+  .fg-buddies .fg-buddies-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .fg-buddies-hero img {
+    order: -1;
+    height: 164px;
+    object-position: 50% 46%;
+  }
+
+  .fg-buddies-hero-copy {
+    max-width: none;
+    padding: 18px 18px 20px;
+  }
+}
