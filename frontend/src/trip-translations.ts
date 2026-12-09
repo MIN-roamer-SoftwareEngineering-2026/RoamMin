@@ -27,7 +27,7 @@ export const tripTranslations = {
     tripMapCandidateHint: "选择日期后，点击地图上的加号标记即可加入地点。",
     tripMapRemove: "删除选中地点",
     tripMapHint:
-      "点位坐标取自福州样例数据，仅用于示意路线顺序，不代表实际出行导航。",
+      "路线和耗时为规划预估，请以实际路况为准。",
     tripExpensesSection: "费用",
     tripExpensesHint: "查看行程支出并记录新的费用。",
     tripDetailLoading: "正在加载行程详情…",
@@ -67,7 +67,7 @@ export const tripTranslations = {
       "Choose a day, then click a plus marker on the map to add that place.",
     tripMapRemove: "Remove selected place",
     tripMapHint:
-      "Coordinates come from the Fuzhou sample data and only sketch the order of stops; this is not turn-by-turn navigation.",
+      "Routes and travel times are estimates. Check current conditions before departing.",
     tripExpensesSection: "Expenses",
     tripExpensesHint: "Review spending or add an expense.",
     tripDetailLoading: "Loading trip details…",
