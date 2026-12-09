@@ -302,3 +302,23 @@
 .space-stats button:has(.stat-none) small {
   color: var(--accent);
 }
+
+/* Personal Space: the account name and edit action share one full-width surface. */
+:root[data-theme="dark"] .my-home-page .my-home-heading {
+  background:#18232c;border:1px solid #35444d;border-radius:16px;
+  padding:clamp(12px,1.8vw,22px);box-shadow:none;
+}
+:root[data-theme="dark"] .my-home-page .my-home-identity {
+  background:transparent;border:0;border-radius:0;box-shadow:none;min-width:0;
+}
+:root[data-theme="dark"] .my-home-page :is(.space-stats,.fg-portrait.fg-sheet) {
+  background:#18232c;border-color:#35444d;box-shadow:none;
+}
+:root[data-theme="dark"] .my-home-page .space-stats button {border-color:#35444d;}
+:root[data-theme="dark"] .my-home-page .my-home-identity h1 {overflow-wrap:anywhere;}
+
+:root[data-theme="dark"] .my-home-page .space-cover .journey-card {
+  background:#273741;border-color:#536570;box-shadow:0 12px 24px #080f1460;
+}
+:root[data-theme="dark"] .my-home-page .space-cover .journey-card-copy,
+:root[data-theme="dark"] .my-home-page .space-cover .journey-card-copy h3 {color:#ebf3f5;}

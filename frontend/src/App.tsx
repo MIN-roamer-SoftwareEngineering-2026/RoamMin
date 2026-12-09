@@ -1,3 +1,4 @@
+import { AmbientWeather } from "./field-guide/AmbientWeather";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { PhotoCredits } from "./field-guide/Discovery";
 import {
@@ -362,6 +363,7 @@ export default function App() {
         <div className="guest-companion-dock"><TravelCompanion pose="standing" /></div>
       )}
       <div className="app-content">
+        <AmbientWeather pathname={pathname} />
         <Suspense fallback={<RouteFallback label={t("routeLoading")} />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
