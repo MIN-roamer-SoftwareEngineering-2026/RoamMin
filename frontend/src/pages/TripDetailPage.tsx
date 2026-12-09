@@ -4,6 +4,7 @@ import {
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -19,6 +20,7 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
+import { requestTripRoute, type TravelMode } from "../api/routing";
 import { TripRouteLeg, TripRouteModeLegend } from "../components/TripRouteLeg";
 import { tripDayColor } from "../components/trip-map-palette";
 import {
@@ -30,6 +32,7 @@ import type {
   TripMapCandidate,
   TripMapDay,
   TripMapPoint,
+  TripMapRoute,
 } from "../components/TripMap";
 import { UserAvatar } from "../components/UserAvatar";
 import { DESTINATION_SAMPLES } from "../data/destinations";
@@ -271,6 +274,20 @@ interface RouteDay {
   km: number | null;
 }
 
+interface RoutingLeg {
+  cacheKey: string;
+  legId: string;
+  dayIndex: number;
+  mode: TravelMode;
+  stops: [{ lat: number; lng: number }, { lat: number; lng: number }];
+}
+
+const routingModeByLegMode: Record<TripRouteMode, TravelMode> = {
+  walk: "walking",
+  bike: "cycling",
+  transit: "transit",
+  drive: "driving",
+};
 /**
  * Read-only route panel: the day list and the map share one selection, so a
  * marker click highlights its row and a row click pans to its marker.
@@ -312,6 +329,8 @@ function TripPlacesPanel({
       }
     },
   );
+  const routeCacheRef = useRef(new Map<string, TripMapRoute>());
+  const [mapRoutes, setMapRoutes] = useState<TripMapRoute[]>([]);
 
   function changeLegMode(legId: string, mode: TripRouteMode) {
     const next = { ...legModes, [legId]: mode };
@@ -373,7 +392,8 @@ function TripPlacesPanel({
       currentDay.dayIndex === dayIndex && currentPosition < requestedPosition
         ? requestedPosition - 1
         : requestedPosition;
-    if (currentDay.dayIndex === dayIndex && currentPosition === position) return;
+    if (currentDay.dayIndex === dayIndex && currentPosition === position)
+      return;
     setMoveError(false);
     if (!(await places.moveTo(placeId, dayIndex, position))) setMoveError(true);
   }
@@ -512,6 +532,74 @@ function TripPlacesPanel({
       .sort((a, b) => a.dayIndex - b.dayIndex);
   }, [days, language]);
 
+  const routingLegs = useMemo<RoutingLeg[]>(() => {
+    const legs: RoutingLeg[] = [];
+    for (const day of routeDays) {
+      for (let index = 1; index < day.rows.length; index += 1) {
+        const from = day.rows[index - 1];
+        const to = day.rows[index];
+        if (!from.coords || !to.coords) continue;
+        const leg = createTripRouteLeg(
+          day.dayIndex,
+          { placeId: from.placeId, coords: from.coords },
+          { placeId: to.placeId, coords: to.coords },
+          legModes,
+        );
+        const mode = routingModeByLegMode[leg.mode];
+        legs.push({
+          cacheKey: `${trip.id}:${leg.id}:${mode}`,
+          legId: leg.id,
+          dayIndex: day.dayIndex,
+          mode,
+          stops: [from.coords, to.coords],
+        });
+      }
+    }
+    return legs;
+  }, [legModes, routeDays, trip.id]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const missing = routingLegs.filter(
+      (leg) => !routeCacheRef.current.has(leg.cacheKey),
+    );
+
+    if (missing.length === 0) {
+      setMapRoutes(
+        routingLegs
+          .map((leg) => routeCacheRef.current.get(leg.cacheKey))
+          .filter((route): route is TripMapRoute => route !== undefined),
+      );
+      return () => controller.abort();
+    }
+
+    void Promise.all(
+      missing.map(async (leg) => {
+        try {
+          const route = await requestTripRoute(
+            { dayIndex: leg.dayIndex, mode: leg.mode, stops: leg.stops },
+            controller.signal,
+          );
+          if (!route) return;
+          routeCacheRef.current.set(leg.cacheKey, {
+            ...route,
+            legId: leg.legId,
+          });
+        } catch {
+          // The map keeps its curved fallback while routing is unavailable.
+        }
+      }),
+    ).then(() => {
+      if (controller.signal.aborted) return;
+      setMapRoutes(
+        routingLegs
+          .map((leg) => routeCacheRef.current.get(leg.cacheKey))
+          .filter((route): route is TripMapRoute => route !== undefined),
+      );
+    });
+
+    return () => controller.abort();
+  }, [routingLegs]);
   const mapDays = useMemo<TripMapDay[]>(
     () =>
       routeDays
@@ -607,6 +695,7 @@ function TripPlacesPanel({
           >
             <TripMap
               days={mapDays}
+              routes={mapRoutes}
               candidates={canEditMap ? mapCandidates : []}
               selectedPlaceId={selectedPlaceId}
               onSelect={onSelect}
