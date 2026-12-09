@@ -1,0 +1,65 @@
+import gcoord from "gcoord";
+import type { ApiResponse } from "../types";
+import { http, unwrap } from "./http";
+
+export type TravelMode = "walking" | "driving";
+
+export interface RoutingStop {
+  lat: number;
+  lng: number;
+}
+
+export interface RouteLegRequest {
+  dayIndex: number;
+  mode: TravelMode;
+  stops: [RoutingStop, RoutingStop];
+}
+
+interface RouteLegResponse {
+  dayIndex: number;
+  distanceMeters: number;
+  durationSeconds: number;
+  coordinateSystem: "GCJ-02";
+  coordinates: Array<[lng: number, lat: number]>;
+}
+
+export interface RouteLeg {
+  distanceMeters: number;
+  durationSeconds: number;
+  positions: Array<[lat: number, lng: number]>;
+}
+
+export async function requestRouteLeg(
+  request: RouteLegRequest,
+  signal?: AbortSignal,
+): Promise<RouteLeg> {
+  const route = await unwrap(
+    http.post<ApiResponse<RouteLegResponse>>("/routes", request, { signal }),
+  );
+
+  if (
+    route.dayIndex !== request.dayIndex ||
+    route.coordinateSystem !== "GCJ-02" ||
+    !Array.isArray(route.coordinates) ||
+    route.coordinates.length < 2 ||
+    !Number.isFinite(route.distanceMeters) ||
+    !Number.isFinite(route.durationSeconds)
+  ) {
+    throw new Error("路线接口返回的数据不完整");
+  }
+
+  const positions = route.coordinates.map(([lng, lat]): [number, number] => {
+    const [mapLng, mapLat] = gcoord.transform(
+      [lng, lat],
+      gcoord.GCJ02,
+      gcoord.WGS84,
+    );
+    return [mapLat, mapLng];
+  });
+
+  return {
+    distanceMeters: route.distanceMeters,
+    durationSeconds: route.durationSeconds,
+    positions,
+  };
+}
