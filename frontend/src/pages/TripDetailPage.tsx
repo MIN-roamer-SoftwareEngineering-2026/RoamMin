@@ -1,8 +1,10 @@
 import {
+  Fragment,
   lazy,
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -18,11 +20,19 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
+import { requestTripRoute, type TravelMode } from "../api/routing";
+import { TripRouteLeg, TripRouteModeLegend } from "../components/TripRouteLeg";
 import { tripDayColor } from "../components/trip-map-palette";
+import {
+  createTripRouteLeg,
+  isTripRouteMode,
+  type TripRouteMode,
+} from "../components/trip-route-legs";
 import type {
   TripMapCandidate,
   TripMapDay,
   TripMapPoint,
+  TripMapRoute,
 } from "../components/TripMap";
 import { UserAvatar } from "../components/UserAvatar";
 import { DESTINATION_SAMPLES } from "../data/destinations";
@@ -264,6 +274,20 @@ interface RouteDay {
   km: number | null;
 }
 
+interface RoutingLeg {
+  cacheKey: string;
+  legId: string;
+  dayIndex: number;
+  mode: TravelMode;
+  stops: [{ lat: number; lng: number }, { lat: number; lng: number }];
+}
+
+const routingModeByLegMode: Record<TripRouteMode, TravelMode> = {
+  walk: "walking",
+  bike: "cycling",
+  transit: "transit",
+  drive: "driving",
+};
 /**
  * Read-only route panel: the day list and the map share one selection, so a
  * marker click highlights its row and a row click pans to its marker.
@@ -289,6 +313,35 @@ function TripPlacesPanel({
   const [moveError, setMoveError] = useState(false);
   const [destinationId, setDestinationId] = useState(DESTINATION_SAMPLES[0].id);
   const [addDayIndex, setAddDayIndex] = useState(0);
+  const legModeKey = `roammin:trip:${trip.id}:leg-modes`;
+  const [legModes, setLegModes] = useState<Record<string, TripRouteMode>>(
+    () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(legModeKey) ?? "{}");
+        return Object.fromEntries(
+          Object.entries(saved ?? {}).filter(
+            (entry): entry is [string, TripRouteMode] =>
+              isTripRouteMode(entry[1]),
+          ),
+        );
+      } catch {
+        return {};
+      }
+    },
+  );
+  const routeCacheRef = useRef(new Map<string, TripMapRoute>());
+  const [mapRoutes, setMapRoutes] = useState<TripMapRoute[]>([]);
+
+  function changeLegMode(legId: string, mode: TripRouteMode) {
+    const next = { ...legModes, [legId]: mode };
+    setLegModes(next);
+    try {
+      localStorage.setItem(legModeKey, JSON.stringify(next));
+    } catch {
+      // Keep the selection for this view if storage is unavailable.
+    }
+  }
+
   const { days, failed, busy } = places;
   const canEditMap = editable && !busy && !failed;
   const occupiedDestinationIds = useMemo(
@@ -339,7 +392,8 @@ function TripPlacesPanel({
       currentDay.dayIndex === dayIndex && currentPosition < requestedPosition
         ? requestedPosition - 1
         : requestedPosition;
-    if (currentDay.dayIndex === dayIndex && currentPosition === position) return;
+    if (currentDay.dayIndex === dayIndex && currentPosition === position)
+      return;
     setMoveError(false);
     if (!(await places.moveTo(placeId, dayIndex, position))) setMoveError(true);
   }
@@ -478,6 +532,74 @@ function TripPlacesPanel({
       .sort((a, b) => a.dayIndex - b.dayIndex);
   }, [days, language]);
 
+  const routingLegs = useMemo<RoutingLeg[]>(() => {
+    const legs: RoutingLeg[] = [];
+    for (const day of routeDays) {
+      for (let index = 1; index < day.rows.length; index += 1) {
+        const from = day.rows[index - 1];
+        const to = day.rows[index];
+        if (!from.coords || !to.coords) continue;
+        const leg = createTripRouteLeg(
+          day.dayIndex,
+          { placeId: from.placeId, coords: from.coords },
+          { placeId: to.placeId, coords: to.coords },
+          legModes,
+        );
+        const mode = routingModeByLegMode[leg.mode];
+        legs.push({
+          cacheKey: `${trip.id}:${leg.id}:${mode}`,
+          legId: leg.id,
+          dayIndex: day.dayIndex,
+          mode,
+          stops: [from.coords, to.coords],
+        });
+      }
+    }
+    return legs;
+  }, [legModes, routeDays, trip.id]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const missing = routingLegs.filter(
+      (leg) => !routeCacheRef.current.has(leg.cacheKey),
+    );
+
+    if (missing.length === 0) {
+      setMapRoutes(
+        routingLegs
+          .map((leg) => routeCacheRef.current.get(leg.cacheKey))
+          .filter((route): route is TripMapRoute => route !== undefined),
+      );
+      return () => controller.abort();
+    }
+
+    void Promise.all(
+      missing.map(async (leg) => {
+        try {
+          const route = await requestTripRoute(
+            { dayIndex: leg.dayIndex, mode: leg.mode, stops: leg.stops },
+            controller.signal,
+          );
+          if (!route) return;
+          routeCacheRef.current.set(leg.cacheKey, {
+            ...route,
+            legId: leg.legId,
+          });
+        } catch {
+          // The map keeps its curved fallback while routing is unavailable.
+        }
+      }),
+    ).then(() => {
+      if (controller.signal.aborted) return;
+      setMapRoutes(
+        routingLegs
+          .map((leg) => routeCacheRef.current.get(leg.cacheKey))
+          .filter((route): route is TripMapRoute => route !== undefined),
+      );
+    });
+
+    return () => controller.abort();
+  }, [routingLegs]);
   const mapDays = useMemo<TripMapDay[]>(
     () =>
       routeDays
@@ -534,8 +656,6 @@ function TripPlacesPanel({
               }
               editable={editable}
               label={t("tripMapLabel")}
-              enterFullscreenLabel={t("tripMapEnterFullscreen")}
-              exitFullscreenLabel={t("tripMapExitFullscreen")}
             />
           </Suspense>
           {dayTargets}
@@ -573,6 +693,7 @@ function TripPlacesPanel({
           >
             <TripMap
               days={mapDays}
+              routes={mapRoutes}
               candidates={canEditMap ? mapCandidates : []}
               selectedPlaceId={selectedPlaceId}
               onSelect={onSelect}
@@ -587,8 +708,6 @@ function TripPlacesPanel({
                 void moveToPosition(placeId, dayIndex, position)
               }
               label={t("tripMapLabel")}
-              enterFullscreenLabel={t("tripMapEnterFullscreen")}
-              exitFullscreenLabel={t("tripMapExitFullscreen")}
             />
           </Suspense>
           {dayTargets}
@@ -607,6 +726,11 @@ function TripPlacesPanel({
       )}
       <div className="trip-route-panel">
         <p className="trip-route-heading">{t("tripRouteHeading")}</p>
+        {routeDays.some((day) =>
+          day.rows.some(
+            (row, index) => row.coords && day.rows[index + 1]?.coords,
+          ),
+        ) && <TripRouteModeLegend />}
         <ul className="trip-route">
           {routeDays.map((day) => (
             <li key={day.dayIndex} className="trip-route-day">
@@ -629,38 +753,63 @@ function TripPlacesPanel({
                 )}
               </p>
               <ul className="trip-route-stops">
-                {day.rows.map((row) => (
-                  <li key={row.placeId}>
-                    <button
-                      type="button"
-                      data-trip-map-day={day.dayIndex}
-                      data-trip-map-position={row.order - 1}
-                      className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
-                      aria-pressed={row.placeId === selectedPlaceId}
-                      onClick={() => onSelect(row.placeId)}
-                    >
-                      <span
-                        className="trip-route-number"
-                        style={
-                          {
-                            "--pin-color": tripDayColor(day.dayIndex),
-                          } as CSSProperties
-                        }
-                      >
-                        {row.order}
-                      </span>
-                      <span className="trip-route-text">
-                        <strong>{row.name}</strong>
-                        {row.district ? <small>{row.district}</small> : null}
-                      </span>
-                      {row.coords ? null : (
-                        <span className="trip-route-flag">
-                          {t("tripPlaceNoCoords")}
-                        </span>
+                {day.rows.map((row, index) => {
+                  const next = day.rows[index + 1];
+                  const leg =
+                    row.coords && next?.coords
+                      ? createTripRouteLeg(
+                          day.dayIndex,
+                          { placeId: row.placeId, coords: row.coords },
+                          { placeId: next.placeId, coords: next.coords },
+                          legModes,
+                        )
+                      : null;
+                  return (
+                    <Fragment key={row.placeId}>
+                      <li>
+                        <button
+                          type="button"
+                          data-trip-map-day={day.dayIndex}
+                          data-trip-map-position={row.order - 1}
+                          className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
+                          aria-pressed={row.placeId === selectedPlaceId}
+                          onClick={() => onSelect(row.placeId)}
+                        >
+                          <span
+                            className="trip-route-number"
+                            style={
+                              {
+                                "--pin-color": tripDayColor(day.dayIndex),
+                              } as CSSProperties
+                            }
+                          >
+                            {row.order}
+                          </span>
+                          <span className="trip-route-text">
+                            <strong>{row.name}</strong>
+                            {row.district ? (
+                              <small>{row.district}</small>
+                            ) : null}
+                          </span>
+                          {row.coords ? null : (
+                            <span className="trip-route-flag">
+                              {t("tripPlaceNoCoords")}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                      {leg && next && (
+                        <TripRouteLeg
+                          leg={leg}
+                          from={row.name}
+                          to={next.name}
+                          color={tripDayColor(day.dayIndex)}
+                          onModeChange={(mode) => changeLegMode(leg.id, mode)}
+                        />
                       )}
-                    </button>
-                  </li>
-                ))}
+                    </Fragment>
+                  );
+                })}
                 {editable && !failed ? (
                   <li
                     className="trip-route-drop-zone"
