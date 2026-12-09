@@ -37,11 +37,6 @@ jobs:
       - name: Run backend tests
         run: mvn -B -ntp -q test
 
-      - name: TEMPORARY red-check verification
-        run: |
-          echo "Intentional failure for Issue #87 required-check verification"
-          exit 1
-
       - name: Upload backend test reports
         if: always()
         uses: actions/upload-artifact@v4
