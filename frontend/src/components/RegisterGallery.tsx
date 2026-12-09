@@ -121,7 +121,7 @@ export function RegisterGallery({
         <div className="fg-plate">
           <small>{copy(photo.name === "平潭岛" ? "福建 / 平潭" : "福建 / 福州")}</small>
           <h2>{copy(photo.name)}</h2>
-          <Weather island={photo.name === "平潭岛"} />
+          <Weather name={photo.name} />
         </div>
         <button
           className="fg-edge left"

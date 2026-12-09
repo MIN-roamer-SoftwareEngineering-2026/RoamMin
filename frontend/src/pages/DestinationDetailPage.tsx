@@ -1,3 +1,5 @@
+import { FavoriteNote } from "../field-guide/TravelNotes";
+import { DestinationFilm, films } from "../field-guide/DestinationFilm";
 import { PlaceRibbon, SpotDetails, AddPlace } from "../field-guide/DestinationField";
 import { landmarks } from "../field-guide/landmarks";
 import { photoIndex } from "../field-guide/photos";
@@ -110,6 +112,7 @@ export function DestinationDetailPage() {
     },
   ];
 
+  const film = films[destination.id];
   const photo = gallery[photoIndex[destination.id]];
   return (
     <main className="page-shell destination-detail-page">
@@ -120,16 +123,18 @@ export function DestinationDetailPage() {
       </Link>
 
       <section
-        className={`destination-hero category-${destination.category}`}
+        className={`destination-hero category-${destination.category}${film ? " fg-film-hero" : ""}`}
         style={
           {
             "--hero-photo": `url(${photo?.image ?? destinationCover(destination.id)})`,
           } as CSSProperties
         }
       >
+        {film && <DestinationFilm key={destination.id} id={destination.id} english={language === "en"} />}
         <div className="destination-hero-copy">
-          <p className="eyebrow">{t("dest.detailEyebrow")}</p>
+          {film && <p className="film-locality"><MapPin size={14} aria-hidden="true"/>{pickText(destination.district, language)}<span aria-hidden="true">·</span>{t(`dest.${destination.category}`)}</p>}
           <h1>{pickText(destination.name, language)}</h1>
+          {film ? <p className="destination-hero-summary">{film[language]}</p> : <>
           <p className="destination-hero-meta">
             <MapPin size={14} />
             {pickText(destination.district, language)}
@@ -146,12 +151,20 @@ export function DestinationDetailPage() {
               <span key={tag.zh}>{pickText(tag, language)}</span>
             ))}
           </div>
+          </>}
         </div>
-        <div className="destination-hero-glyph" aria-hidden>
+        {!film && <div className="destination-hero-glyph" aria-hidden>
           {CATEGORY_GLYPH[destination.category]}
-        </div>
+        </div>}
       </section>
 
+      {film && <details className="fg-film-reading">
+        <summary>{language === "en" ? "About this place" : "景点简介"}</summary>
+        <p>{pickText(destination.district, language)} · {t(`dest.${destination.category}`)} · {t("dest.heat")} {destination.heat}</p>
+        <p>{pickText(destination.summary, language)}</p>
+        <p>{language === "en" ? "Film source" : "影像出处"} · <a href={film.source} target="_blank" rel="noreferrer">{film.credit}</a></p>
+        <div className="destination-tags">{destination.tags.map(tag => <span key={tag.zh}>{pickText(tag, language)}</span>)}</div>
+      </details>}
       <SpotDetails id={destination.id} />
       <dl className="destination-facts">
         {facts.map((fact) => (
@@ -167,6 +180,7 @@ export function DestinationDetailPage() {
 
       {Number.isFinite(destination.coords.lat) && Number.isFinite(destination.coords.lng) && (
         <DestinationWeather
+          name={pickText(destination.name, language)}
           key={`${destination.coords.lat},${destination.coords.lng}`}
           lat={destination.coords.lat}
           lng={destination.coords.lng}
@@ -217,6 +231,7 @@ export function DestinationDetailPage() {
         <p className="field-hint">{t("dest.planHint")}</p>
       </div>
 
+      {user && <FavoriteNote key={user.id + ":" + destination.id} user={user.id} id={destination.id} />}
       {nearby.length > 0 && (
         <section className="destination-nearby">
           <h2>

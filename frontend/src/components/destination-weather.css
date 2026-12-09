@@ -1,0 +1,244 @@
+.wx22-card {
+  --wx-high: #ab4f26;
+  --wx-low: #186b84;
+  --wx-line: #d8e0dc;
+  --wx-ink: #1d302d;
+  --wx-sub: #50635e;
+  --wx-paper: #fffef9;
+  --wx-focus: #e7efe8;
+  position: relative;
+  padding: clamp(18px, 3vw, 34px);
+  margin: 24px 0;
+  border: 1px solid var(--wx-line);
+  border-radius: 18px;
+  background: var(--wx-paper);
+  color: var(--wx-ink);
+}
+:root[data-theme="dark"] .wx22-card {
+  --wx-high: #ffb482;
+  --wx-low: #8bd5e7;
+  --wx-line: #394851;
+  --wx-ink: #f0f5f2;
+  --wx-sub: #b3c5c6;
+  --wx-paper: #19252c;
+  --wx-focus: #293d43;
+}
+.wx22-card header,
+.wx22-card footer,
+.wx22-legend,
+.wx22-loc,
+.wx22-reading {
+  display: flex;
+  align-items: center;
+}
+.wx22-card header {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 19px;
+}
+.wx22-card h2 {
+  margin: 5px 0 0;
+  color: var(--wx-ink);
+  font: 650 clamp(22px, 2.4vw, 32px)/1.25 var(--dest-serif, serif);
+}
+.wx22-loc,
+.wx22-card footer {
+  font-size: 12px;
+  color: var(--wx-sub);
+  gap: 7px;
+}
+.wx22-legend {
+  gap: 14px;
+  font-size: 12px;
+  color: var(--wx-sub);
+}
+.wx22-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wx22-legend span::before {
+  content: "";
+  width: 20px;
+  border-top: 3px solid var(--wx-high);
+}
+.wx22-legend span + span::before {
+  border-top: 2px dashed var(--wx-low);
+}
+.wx22-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--wx-line);
+  padding-top: 12px;
+}
+.wx22-days button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--wx-ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.wx22-days button small {
+  color: var(--wx-sub);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.wx22-days button svg {
+  color: var(--wx-low);
+  margin-top: 3px;
+}
+.wx22-days button[aria-pressed="true"],
+.wx22-days button:hover {
+  background: var(--wx-focus);
+}
+.wx22-days button:focus-visible {
+  outline: 2px solid var(--wx-low);
+  outline-offset: 1px;
+}
+.wx22-graph {
+  height: 140px;
+  position: relative;
+  margin: 3px 0 2px;
+}
+.wx22-graph svg,
+.wx22-column {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.wx22-graph svg {
+  left: 0;
+  width: 100%;
+  overflow: visible;
+}
+.wx22-graph svg * {
+  vector-effect: non-scaling-stroke;
+}
+.wx22-column {
+  width: calc(100% / 7);
+}
+.wx22-column.is-current {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--wx-focus) 28%, transparent),
+    transparent
+  );
+}
+.wx22-guide {
+  stroke: var(--wx-line);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+.wx22-hot,
+.wx22-cool {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wx22-hot {
+  stroke: var(--wx-high);
+}
+.wx22-cool {
+  stroke: var(--wx-low);
+  stroke-dasharray: 5 4;
+}
+.wx22-dot {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--wx-paper);
+  border: 2px solid currentColor;
+}
+.wx22-dot b {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 600 13px/1.1 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.wx22-dot.high {
+  color: var(--wx-high);
+}
+.wx22-dot.low {
+  color: var(--wx-low);
+}
+.wx22-dot.high b {
+  bottom: 7px;
+}
+.wx22-dot.low b {
+  top: 7px;
+}
+.wx22-reading {
+  margin: 4px 0 10px;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wx22-reading span {
+  font-variant-numeric: tabular-nums;
+  color: var(--wx-sub);
+}
+.wx22-card footer {
+  border-top: 1px solid var(--wx-line);
+  padding-top: 11px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.wx22-card footer a {
+  color: var(--wx-sub);
+  text-underline-offset: 3px;
+}
+.wx22-card footer small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.wx22-card footer button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--wx-ink);
+  background: var(--wx-focus);
+  border: 0;
+  border-radius: 6px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+@media (max-width: 550px) {
+  .wx22-card {
+    padding: 15px 11px;
+  }
+  .wx22-card header {
+    margin-bottom: 13px;
+  }
+  .wx22-legend {
+    gap: 7px;
+  }
+  .wx22-legend span::before {
+    width: 12px;
+  }
+  .wx22-graph {
+    height: 124px;
+  }
+  .wx22-days button {
+    font-size: 12px;
+  }
+  .wx22-dot b {
+    font-size: 11px;
+  }
+}

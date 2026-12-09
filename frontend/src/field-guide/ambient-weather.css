@@ -1,0 +1,19 @@
+.app-content:has(> .fg-ambient-clip) {position:relative;isolation:isolate;}
+.fg-ambient-clip {position:absolute;inset:0;overflow:clip;z-index:-1;pointer-events:none;}
+.fg-ambient {position:sticky;top:0;width:100%;height:100dvh;overflow:hidden;contain:strict;}
+.fg-ambient i {position:absolute;inset:0;display:block;}
+.fg-ambient-cloud i,.fg-ambient-fog i {inset:-12% -20%;background:url(/field-weather/cloud122-0.webp) 10% 12% / 43% auto repeat-x;opacity:.29;animation:fg-cloud-drift 52s ease-in-out infinite alternate;}
+.fg-ambient-cloud i+i,.fg-ambient-fog i+i {background-image:url(/field-weather/cloud122-1.webp);background-position:45% 56%;opacity:.17;animation-duration:78s;animation-direction:alternate-reverse;}
+.fg-ambient-fog i {filter:blur(16px);}
+.fg-ambient-sun i:first-child {background:radial-gradient(ellipse at 82% 10%,#ffd98090 0,transparent 37%),conic-gradient(from 147deg at 83% 6%,transparent 0deg,#ffcd793b 6deg,transparent 11deg,#ffe39455 17deg,transparent 25deg);animation:fg-sun-drift 15s ease-in-out infinite alternate;}
+.fg-ambient-sun i+i {background:radial-gradient(ellipse at 44% 64%,#ffd58f42 0%,transparent 11%);animation:fg-sun-drift 12s ease-in-out infinite alternate-reverse;}
+.fg-ambient-rain i {inset:-70px;background:linear-gradient(108deg,transparent 47%,#567b8a52 49%,transparent 53%) 0 0 / 2px 18px no-repeat; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='127' height='93'%3E%3Cpath d='M19 11l-2 12m68 30-2 10' fill='none' stroke='%23718d99' stroke-opacity='.39' stroke-linecap='round'/%3E%3C/svg%3E");background-size:127px 93px;background-repeat:repeat;animation:fg-rain-fall .9s linear infinite;}
+.fg-ambient-rain i+i {opacity:.45;background-position:34px 22px;animation-duration:1.55s;}
+.fg-ambient-snow i {inset:-65px;background:radial-gradient(circle,#9eaeb9 1.7px,transparent 2.8px) 0 0 / 75px 70px;opacity:.35;animation:fg-snow-fall 6s linear infinite;}
+.fg-ambient-snow i+i {background-position:34px 22px;animation-duration:9s;}
+.fg-ambient-night {background:radial-gradient(ellipse at 84% 8%,#8d9cb31c,transparent 46%);}
+@keyframes fg-cloud-drift {to{transform:translate(9%,3%);}}
+@keyframes fg-sun-drift {to{transform:translate(-3%,2%) scale(1.05);opacity:.60;}}
+@keyframes fg-rain-fall {to{background-position:-16px 93px;}}
+@keyframes fg-snow-fall {to{transform:translate(5px,70px);}}
+@media(prefers-reduced-motion:reduce){.fg-ambient i{animation:none;}}
