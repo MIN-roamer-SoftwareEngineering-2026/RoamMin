@@ -12,11 +12,15 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.minroamer.common.ApiException;
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.http.HttpClient;
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -56,6 +60,34 @@ class QwenClientTest {
         verify(http, times(2)).sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void retriesAConnectionFailureBeforeInferenceStarts(boolean connectTimedOut) {
+        IOException error = connectTimedOut
+            ? new HttpConnectTimeoutException("connection timed out")
+            : new ConnectException("connection failed");
+        var failure = CompletableFuture.<HttpResponse<String>>failedFuture(error);
+        var success = CompletableFuture.completedFuture(response(200, COMPLETION));
+        when(http.sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+            .thenReturn(failure).thenReturn(success);
+
+        assertThat(client(ENDPOINT, "test-key").complete(MESSAGES, false, 100)).isEqualTo("Try the train.");
+        verify(http, times(2)).sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
+    }
+
+    @Test
+    void sharesTheRetryBudgetBetweenHttpAndConnectionFailures() {
+        var unavailable = CompletableFuture.completedFuture(response(503, ""));
+        var connectionTimeout = CompletableFuture.<HttpResponse<String>>failedFuture(
+            new HttpConnectTimeoutException("connection timed out"));
+        when(http.sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+            .thenReturn(unavailable).thenReturn(connectionTimeout);
+
+        var error = assertThrows(ApiException.class, () -> client(ENDPOINT, "test-key").complete(MESSAGES, false, 100));
+        assertThat(error.getStatus()).isEqualTo(HttpStatus.GATEWAY_TIMEOUT);
+        verify(http, times(2)).sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
+    }
+
     @Test
     void stopsRetryingAfterAnotherServiceUnavailableResponse() {
         respond(503, "sensitive upstream details");
@@ -82,6 +114,7 @@ class QwenClientTest {
         var error = assertThrows(ApiException.class, () -> client(ENDPOINT, "test-key").complete(MESSAGES, false, 100));
         assertThat(error.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
         assertThat(error.getMessage()).doesNotContain("private transport details");
+        verify(http).sendAsync(any(), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     }
 
     @ParameterizedTest
@@ -143,6 +176,7 @@ class QwenClientTest {
         HttpResponse<String> response = mock(HttpResponse.class);
         when(response.statusCode()).thenReturn(status);
         when(response.body()).thenReturn(body);
+        when(response.headers()).thenReturn(HttpHeaders.of(Map.of(), (name, value) -> true));
         return response;
     }
 }
