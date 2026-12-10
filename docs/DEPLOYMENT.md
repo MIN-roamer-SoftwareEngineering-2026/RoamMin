@@ -1,6 +1,6 @@
 # Beta Deployment Runbook (Draft)
 
-This document records the deployment facts confirmed so far. It is not a claim that the Beta service is live. Update the pending items only after the deployment owner verifies them on the server.
+This runbook records the public Beta URL, dated observations from the deployed application, and the server details still awaiting confirmation. Deployment evidence is tracked in [#74](https://github.com/MIN-roamer-SoftwareEngineering-2026/RoamMin/issues/74) and [#142](https://github.com/MIN-roamer-SoftwareEngineering-2026/RoamMin/issues/142).
 
 ## Confirmed server baseline
 
@@ -15,10 +15,15 @@ The public IP and SSH command are intentionally omitted from this repository doc
 
 ## Deployment status
 
-* The server has been provisioned and its baseline details were reported by the team.
-* HTTPS is **not yet verified**. A domain, Nginx configuration, and TLS certificate still need to be configured; the team plans to test HTTPS after that work.
-* Public port `80` reachability was reported as tested. This does not by itself confirm that the frontend or API is deployed.
-* Firewall access to port `443` is configured, but this does not confirm that HTTPS is serving traffic.
+Public Beta URL: https://roammin-beta.119-28-115-209.sslip.io/
+
+| Date (Beijing time) | Observed on the public deployment |
+| --- | --- |
+| 2026-12-05 | The HTTPS homepage returned HTTP 200 through Nginx. HTTP redirected to HTTPS with status 301. |
+| 2026-12-09 21:00 | Registration returned 201 and login returned 200 for a newly created account. The frontend still served the December 4 bundle, `index-BO7g1rE5.js`. |
+| 2026-12-10 09:15 | The AI itinerary endpoint returned 200 for a signed-in test user. The deployment owner still had to update the frontend, provision the demo account and record the deployment in #74. |
+
+Sources: [public HTTP and HTTPS checks (#117)](https://github.com/MIN-roamer-SoftwareEngineering-2026/RoamMin/issues/117) and [deployment follow-up and AI verification (#142)](https://github.com/MIN-roamer-SoftwareEngineering-2026/RoamMin/issues/142).
 
 ## Target architecture from Issue #74
 
@@ -30,7 +35,7 @@ For production database setup, environment variables, backups, and cutover check
 
 Ask the deployment owner to confirm each item after implementation:
 
-* Public domain and HTTPS URL; certificate issuer and renewal method.
+* TLS certificate issuer and renewal method.
 * Nginx site configuration and the frontend/API routing behavior.
 * JDK and MySQL versions actually installed; production database name and storage/backup locations (never record credentials).
 * Backend `systemd` unit name, environment-file location (not its contents), working directory, and listening port.
