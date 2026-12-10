@@ -74,12 +74,27 @@ export function useTripPlaces(tripId: number | null): TripPlacesController {
         : 0;
       setBusy(true);
       try {
-        await socialApi.addTripPlace(tripId, {
+        const created = await socialApi.addTripPlace(tripId, {
           destinationId,
           dayIndex,
           sortOrder: nextOrder,
         });
-        reload();
+        // Commit the persisted row immediately so the route list and map do
+        // not wait for a separate async reload before rendering the new stop.
+        setDays((current) => {
+          const existingDay = current.find((item) => item.dayIndex === dayIndex);
+          if (existingDay) {
+            return current.map((item) =>
+              item.dayIndex === dayIndex
+                ? { ...item, places: [...item.places, created] }
+                : item,
+            );
+          }
+
+          return [...current, { dayIndex, places: [created] }].sort(
+            (left, right) => left.dayIndex - right.dayIndex,
+          );
+        });
         return true;
       } catch {
         return false;
