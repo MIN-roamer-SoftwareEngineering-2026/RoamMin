@@ -99,7 +99,7 @@ export function DestinationFilm({ id, english }: { id: string; english: boolean 
     <div className="fg-film-blend">
       <img alt="" src={"/field-films/" + id + "-poster.webp"} />
       <video ref={ref} muted={muted} loop playsInline preload="metadata"
-        aria-label={english ? "Destination film" : "目的地短片"}
+        aria-hidden="true"
         className={started && !failed ? "fg-film-visible" : ""}
         src={"/field-films/" + id + ".mp4"}
         onPlaying={() => { setPlaying(true); setStarted(true); }}
