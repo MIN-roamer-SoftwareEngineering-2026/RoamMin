@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MapTrifold, Path, Sparkle } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { aiApi, aiErrorKey } from "../../api/ai";
@@ -12,7 +12,9 @@ export function ItineraryGenerator() {
   const [preferences, setPreferences] = useState("");
   const [requirements, setRequirements] = useState("");
   const [draft, setDraft] = useState<ItineraryDraft | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [pendingDays, setPendingDays] = useState<number | null>(null);
+  const submitting = useRef(false);
+  const busy = pendingDays !== null;
   const [error, setError] = useState("");
   const [failed, setFailed] = useState(false);
   const language = i18n.language === "en" ? "en" : "zh";
@@ -23,7 +25,7 @@ export function ItineraryGenerator() {
 
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (submitting.current) return;
     setFailed(false);
     const interests = preferences
       .split(/[,，]/)
@@ -39,11 +41,13 @@ export function ItineraryGenerator() {
     }
 
     setError("");
-    setBusy(true);
+    const requestedDays = Number(days);
+    submitting.current = true;
+    setPendingDays(requestedDays);
     try {
       const result = await aiApi.generate({
         destination: destination.trim(),
-        days: Number(days),
+        days: requestedDays,
         budget: budget === "" ? undefined : Number(budget),
         preferences: interests,
         requirements: requirements.trim() || undefined,
@@ -54,7 +58,8 @@ export function ItineraryGenerator() {
       setError(aiErrorKey(reason));
       setFailed(true);
     } finally {
-      setBusy(false);
+      submitting.current = false;
+      setPendingDays(null);
     }
   }
 
@@ -134,7 +139,11 @@ export function ItineraryGenerator() {
             className="button button-primary ai-action"
             disabled={busy}
           >
-            <Sparkle size={17} aria-hidden="true" />
+            <Sparkle
+              className={busy ? "ai-thinking-icon" : undefined}
+              size={17}
+              aria-hidden="true"
+            />
             {t(busy ? "aiGenerating" : failed ? "aiRetry" : "aiGenerate")}
           </button>
         </form>
@@ -145,7 +154,9 @@ export function ItineraryGenerator() {
         aria-busy={busy}
       >
         <h2 id="ai-draft-heading">{t("aiDraft")}</h2>
-        {!draft ? (
+        {pendingDays !== null ? (
+          <ItineraryPending days={pendingDays} />
+        ) : !draft ? (
           <div className="ai-empty">
             <MapTrifold size={42} weight="duotone" aria-hidden="true" />
             <p>{t("aiDraftEmpty")}</p>
@@ -197,6 +208,45 @@ export function ItineraryGenerator() {
       <span className="ai-sr-only" role="status">
         {busy ? t("aiGenerating") : draft && !error ? t("aiDraftReady") : ""}
       </span>
+    </div>
+  );
+}
+
+
+function ItineraryPending({ days }: { days: number }) {
+  const { t } = useTranslation();
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    const next = window.setTimeout(() => setStage(1), 3500);
+    const final = window.setTimeout(() => setStage(2), 7500);
+    return () => {
+      window.clearTimeout(next);
+      window.clearTimeout(final);
+    };
+  }, []);
+
+  const hints = ["aiThinkingPreferences", "aiThinkingDraft", "aiThinkingWait"];
+
+  return (
+    <div className="ai-draft ai-pending">
+      <div className="ai-thinking">
+        <Sparkle className="ai-thinking-icon" size={20} aria-hidden="true" />
+        <div>
+          <strong>{t("aiGenerating")}</strong>
+          <p className="ai-thinking-hint">{t(hints[stage])}</p>
+        </div>
+      </div>
+      <ol className="ai-days" aria-hidden="true">
+        {Array.from({ length: days }, (_, index) => (
+          <li className="ai-skeleton-day" key={index}>
+            <h3><span>{t("aiDay", { day: index + 1 })}</span></h3>
+            <div className="ai-skeleton-line" />
+            <div className="ai-skeleton-line" />
+            <div className="ai-skeleton-line" />
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

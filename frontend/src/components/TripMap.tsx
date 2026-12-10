@@ -97,7 +97,7 @@ export function TripMap({
       zoomControl: true,
       attributionControl: true,
     }).setView(FUZHOU_CENTER, 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    L.tileLayer(import.meta.env.VITE_TRIP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
