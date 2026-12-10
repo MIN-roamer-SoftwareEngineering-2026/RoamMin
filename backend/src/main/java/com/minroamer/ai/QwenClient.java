@@ -6,8 +6,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import com.minroamer.common.ApiException;
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
@@ -20,6 +22,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.convert.DurationStyle;
@@ -28,6 +32,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 class QwenClient {
+    private static final Logger log = LoggerFactory.getLogger(QwenClient.class);
     private static final int MAX_RESPONSE_BYTES = 256 * 1024;
     private final ObjectMapper mapper;
     private final ObjectReader reader;
@@ -66,10 +71,7 @@ class QwenClient {
     String complete(List<Message> messages, boolean json, int maxTokens) {
         HttpRequest request = buildRequest(messages, json, maxTokens);
         long deadline = System.nanoTime() + timeout.toNanos();
-        HttpResponse<String> response = send(request, deadline);
-        if (response.statusCode() == 502 || response.statusCode() == 503) {
-            response = send(request, deadline);
-        }
+        HttpResponse<String> response = sendWithRetry(request, deadline);
 
         if (response.statusCode() == 429) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI provider quota reached. Wait before retrying.");
@@ -95,8 +97,40 @@ class QwenClient {
         throw invalidOutput();
     }
 
-    private HttpResponse<String> send(HttpRequest request, long deadline) {
-        if (deadline - System.nanoTime() <= 0) throw timeout();
+    private HttpResponse<String> sendWithRetry(HttpRequest request, long deadline) {
+        for (int attempt = 1; ; attempt++) {
+            long started = System.nanoTime();
+            try {
+                var response = send(request, deadline);
+                int status = response.statusCode();
+                if (status < 200 || status >= 300) {
+                    log.warn("Qwen HTTP failure: status={}, code={}, requestId={}, attempt={}, elapsedMs={}",
+                        status, providerErrorCode(response.body()),
+                        response.headers().firstValue("x-request-id").filter(QwenClient::isRequestId).orElse("-"),
+                        attempt, elapsedMillis(started));
+                }
+                if (attempt == 1 && (status == 502 || status == 503)) continue;
+                return response;
+            } catch (ExecutionException exception) {
+                Throwable cause = exception.getCause();
+                log.warn("Qwen transport failure: type={}, attempt={}, elapsedMs={}",
+                    cause.getClass().getSimpleName(), attempt, elapsedMillis(started));
+                // A failed connection does not have a completion to replay.
+                if (attempt == 1 && (cause instanceof ConnectException || cause instanceof HttpConnectTimeoutException)) {
+                    continue;
+                }
+                if (cause instanceof HttpTimeoutException) throw timeout();
+                throw unavailable();
+            } catch (TimeoutException exception) {
+                log.warn("Qwen deadline expired: attempt={}, elapsedMs={}", attempt, elapsedMillis(started));
+                throw timeout();
+            }
+        }
+    }
+
+    private HttpResponse<String> send(HttpRequest request, long deadline)
+        throws ExecutionException, TimeoutException {
+        if (deadline - System.nanoTime() <= 0) throw new TimeoutException();
         var pending = http.sendAsync(request, ignored -> new BoundedBodySubscriber());
         try {
             long remaining = deadline - System.nanoTime();
@@ -104,15 +138,30 @@ class QwenClient {
             return pending.get(remaining, TimeUnit.NANOSECONDS);
         } catch (TimeoutException exception) {
             pending.cancel(true);
-            throw timeout();
+            throw exception;
         } catch (InterruptedException exception) {
             pending.cancel(true);
             Thread.currentThread().interrupt();
             throw unavailable();
-        } catch (ExecutionException exception) {
-            if (exception.getCause() instanceof HttpTimeoutException) throw timeout();
-            throw unavailable();
         }
+    }
+
+    private String providerErrorCode(String body) {
+        try {
+            var root = reader.readTree(body);
+            String code = root.path("error").path("code").asText(root.path("code").asText());
+            return code.matches("[A-Za-z][A-Za-z0-9_.-]{0,63}") && !code.startsWith("sk-") ? code : "-";
+        } catch (JsonProcessingException ignored) {
+            return "-";
+        }
+    }
+
+    private static boolean isRequestId(String value) {
+        return value.matches("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
+    }
+
+    private static long elapsedMillis(long started) {
+        return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
     }
 
     private HttpRequest buildRequest(List<Message> messages, boolean json, int maxTokens) {

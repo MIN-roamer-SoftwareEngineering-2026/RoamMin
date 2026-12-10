@@ -27,3 +27,11 @@ ROAMMIN_MYSQL_SMOKE=true mvn -Dtest=MySqlProfileTest test
 ```
 
 The check verifies MySQL through JDBC metadata, registers temporary demo accounts and checks their shared trip through the API.
+
+## Beta server checks
+
+The existing `roammin-beta-mysql-backup.timer` runs nightly at 03:30 China Standard Time. A second nightly timer, `roammin-beta-backup.timer`, runs at 03:20 and uses [`scripts/beta/backup-mysql.sh`](../scripts/beta/backup-mysql.sh). An immediate run verified the compressed dump. The script leaves the checked archive under `/var/backups/roammin-beta` and stores no database password in the command or archive filename.
+
+The `roammin-beta-health.timer` checks the HTTPS API and local MySQL socket every five minutes. Inspect recent results with `sudo journalctl -u roammin-beta-health.service -n 10`. The public `/api/v1/health` reports API liveness. The timer checks MySQL separately.
+
+The [Beta deployment record](https://github.com/MIN-roamer-SoftwareEngineering-2026/RoamMin/issues/74) has the build, release, and rollback commands. Switching the frontend release symlink does not modify the database.
