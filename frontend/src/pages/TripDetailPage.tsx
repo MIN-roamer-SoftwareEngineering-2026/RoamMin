@@ -3,6 +3,7 @@ import {
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -18,6 +19,12 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
+import {
+  requestRouteLeg,
+  type RouteLeg,
+  type RouteLegRequest,
+  type TravelMode,
+} from "../api/routing";
 import { tripDayColor } from "../components/trip-map-palette";
 import type {
   TripMapCandidate,
@@ -26,7 +33,7 @@ import type {
 } from "../components/TripMap";
 import { UserAvatar } from "../components/UserAvatar";
 import { DESTINATION_SAMPLES } from "../data/destinations";
-import { distanceKm, formatDistance } from "../data/distance";
+import { formatDistance } from "../data/distance";
 import { useTripPlaces } from "../hooks/useTripPlaces";
 import { useAuthStore } from "../store/authStore";
 import type { Trip, TripMember, TripPlaceDay } from "../types";
@@ -260,8 +267,6 @@ interface RouteRow {
 interface RouteDay {
   dayIndex: number;
   rows: RouteRow[];
-  /** Straight-line total for the day, null when fewer than two stops have coordinates. */
-  km: number | null;
 }
 
 /**
@@ -289,6 +294,11 @@ function TripPlacesPanel({
   const [moveError, setMoveError] = useState(false);
   const [destinationId, setDestinationId] = useState(DESTINATION_SAMPLES[0].id);
   const [addDayIndex, setAddDayIndex] = useState(0);
+  const [legModes, setLegModes] = useState<Record<string, TravelMode>>({});
+  const [legResults, setLegResults] = useState<Record<string, RouteLeg | null>>(
+    {},
+  );
+  const successfulRoutes = useRef(new Map<string, RouteLeg>());
   const { days, failed, busy } = places;
   const canEditMap = editable && !busy && !failed;
   const occupiedDestinationIds = useMemo(
@@ -461,22 +471,62 @@ function TripPlacesPanel({
               coords: sample ? sample.coords : null,
             };
           });
-        const located = rows.filter((row) => row.coords !== null);
-        let km: number | null = null;
-        if (located.length > 1) {
-          km = 0;
-          for (let index = 1; index < located.length; index += 1) {
-            km += distanceKm(
-              located[index - 1].coords!,
-              located[index].coords!,
-            );
-          }
-        }
-        return { dayIndex: day.dayIndex, rows, km };
+        return { dayIndex: day.dayIndex, rows };
       })
       .filter((day) => day.rows.length > 0)
       .sort((a, b) => a.dayIndex - b.dayIndex);
   }, [days, language]);
+
+  const routeLegs = useMemo(
+    () =>
+      routeDays.flatMap((day) =>
+        day.rows.flatMap((from, index) => {
+          const to = day.rows[index + 1];
+          if (!from.coords || !to?.coords) return [];
+          const key = `${day.dayIndex}:${from.placeId}:${to.placeId}`;
+          const mode = legModes[key] ?? "walking";
+          const request: RouteLegRequest = {
+            dayIndex: day.dayIndex,
+            mode,
+            stops: [from.coords, to.coords],
+          };
+          return [
+            {
+              key,
+              resultKey: `${key}:${mode}`,
+              from: from.placeId,
+              request,
+            },
+          ];
+        }),
+      ),
+    [routeDays, legModes],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    for (const leg of routeLegs) {
+      if (successfulRoutes.current.has(leg.resultKey)) continue;
+      setLegResults((previous) => {
+        if (!(leg.resultKey in previous)) return previous;
+        const next = { ...previous };
+        delete next[leg.resultKey];
+        return next;
+      });
+      void requestRouteLeg(leg.request, controller.signal)
+        .catch(() => null)
+        .then((result) => {
+          if (!controller.signal.aborted) {
+            if (result) successfulRoutes.current.set(leg.resultKey, result);
+            setLegResults((previous) => ({
+              ...previous,
+              [leg.resultKey]: result,
+            }));
+          }
+        });
+    }
+    return () => controller.abort();
+  }, [routeLegs]);
 
   const mapDays = useMemo<TripMapDay[]>(
     () =>
@@ -494,10 +544,16 @@ function TripPlacesPanel({
               lng: row.coords.lng,
             });
           }
-          return { dayIndex: day.dayIndex, points };
+          const routes = routeLegs.flatMap((leg) => {
+            const result = legResults[leg.resultKey];
+            return leg.request.dayIndex === day.dayIndex && result
+              ? [result.positions]
+              : [];
+          });
+          return { dayIndex: day.dayIndex, points, routes };
         })
         .filter((day) => day.points.length > 0),
-    [routeDays],
+    [routeDays, routeLegs, legResults],
   );
 
   const mapCandidates = useMemo<TripMapCandidate[]>(
@@ -622,45 +678,87 @@ function TripPlacesPanel({
                 />
                 <strong>{t("tripDayLabel", { n: day.dayIndex + 1 })}</strong>
                 <small>{t("tripDayCount", { count: day.rows.length })}</small>
-                {day.km === null ? null : (
-                  <small className="trip-route-day-km">
-                    {t("tripDayDistance", { km: formatDistance(day.km) })}
-                  </small>
-                )}
               </p>
               <ul className="trip-route-stops">
-                {day.rows.map((row) => (
-                  <li key={row.placeId}>
-                    <button
-                      type="button"
-                      data-trip-map-day={day.dayIndex}
-                      data-trip-map-position={row.order - 1}
-                      className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
-                      aria-pressed={row.placeId === selectedPlaceId}
-                      onClick={() => onSelect(row.placeId)}
-                    >
-                      <span
-                        className="trip-route-number"
-                        style={
-                          {
-                            "--pin-color": tripDayColor(day.dayIndex),
-                          } as CSSProperties
-                        }
+                {day.rows.map((row) => {
+                  const leg = routeLegs.find(
+                    (item) => item.from === row.placeId,
+                  );
+                  const result = leg ? legResults[leg.resultKey] : undefined;
+                  return (
+                    <li key={row.placeId}>
+                      <button
+                        type="button"
+                        data-trip-map-day={day.dayIndex}
+                        data-trip-map-position={row.order - 1}
+                        className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
+                        aria-pressed={row.placeId === selectedPlaceId}
+                        onClick={() => onSelect(row.placeId)}
                       >
-                        {row.order}
-                      </span>
-                      <span className="trip-route-text">
-                        <strong>{row.name}</strong>
-                        {row.district ? <small>{row.district}</small> : null}
-                      </span>
-                      {row.coords ? null : (
-                        <span className="trip-route-flag">
-                          {t("tripPlaceNoCoords")}
+                        <span
+                          className="trip-route-number"
+                          style={
+                            {
+                              "--pin-color": tripDayColor(day.dayIndex),
+                            } as CSSProperties
+                          }
+                        >
+                          {row.order}
                         </span>
+                        <span className="trip-route-text">
+                          <strong>{row.name}</strong>
+                          {row.district ? <small>{row.district}</small> : null}
+                        </span>
+                        {row.coords ? null : (
+                          <span className="trip-route-flag">
+                            {t("tripPlaceNoCoords")}
+                          </span>
+                        )}
+                      </button>
+                      {leg && (
+                        <div className="flex flex-wrap items-center gap-2 px-2 py-1">
+                          <label className="flex items-center gap-2">
+                            <span className="sr-only">
+                              {language === "zh"
+                                ? "到下一站的交通方式"
+                                : "Travel mode to the next stop"}
+                            </span>
+                            <select
+                              value={leg.request.mode}
+                              onChange={(event) => {
+                                const mode = event.target.value as TravelMode;
+                                setLegModes((previous) => ({
+                                  ...previous,
+                                  [leg.key]: mode,
+                                }));
+                              }}
+                            >
+                              <option value="walking">
+                                {language === "zh" ? "步行" : "Walk"}
+                              </option>
+                              <option value="driving">
+                                {language === "zh" ? "驾车" : "Drive"}
+                              </option>
+                            </select>
+                          </label>
+                          <small aria-live="polite">
+                            {result === undefined
+                              ? language === "zh"
+                                ? "正在规划路线…"
+                                : "Planning route…"
+                              : result === null
+                                ? language === "zh"
+                                  ? "路线暂不可用"
+                                  : "Route unavailable"
+                                : language === "zh"
+                                  ? `${formatDistance(result.distanceMeters / 1000)} 公里 · 约 ${Math.ceil(result.durationSeconds / 60)} 分钟`
+                                  : `${formatDistance(result.distanceMeters / 1000)} km · about ${Math.ceil(result.durationSeconds / 60)} min`}
+                          </small>
+                        </div>
                       )}
-                    </button>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
                 {editable && !failed ? (
                   <li
                     className="trip-route-drop-zone"

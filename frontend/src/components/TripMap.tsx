@@ -21,6 +21,7 @@ export interface TripMapPoint {
 export interface TripMapDay {
   dayIndex: number;
   points: TripMapPoint[];
+  routes?: Array<Array<[number, number]>>;
 }
 
 export interface TripMapCandidate {
@@ -184,12 +185,10 @@ export function TripMap({
     }
     for (const day of days) {
       const color = tripDayColor(day.dayIndex);
-      const line = day.points.map((point): [number, number] => [
-        point.lat,
-        point.lng,
-      ]);
-      bounds.push(...line);
-      if (line.length > 1) {
+      for (const point of day.points) {
+        bounds.push([point.lat, point.lng]);
+      }
+      for (const line of day.routes ?? []) {
         L.polyline(line, {
           color,
           weight: 4,
