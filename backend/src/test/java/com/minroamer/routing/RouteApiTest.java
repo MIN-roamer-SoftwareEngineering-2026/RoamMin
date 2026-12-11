@@ -17,7 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
     "spring.jpa.hibernate.ddl-auto=create-drop",
     "spring.main.lazy-initialization=true",
     "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-    "app.amap.api-key="
+    "app.amap.api-key=",
+    "app.routing.osrm.enabled=false"
 })
 @AutoConfigureMockMvc
 class RouteApiTest {
