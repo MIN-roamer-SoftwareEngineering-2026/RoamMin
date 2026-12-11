@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { tripDayColor } from "./trip-map-palette";
+import { tripRouteLegId, type TripRouteMode } from "./trip-route-legs";
 
 export interface TripMapPoint {
   /** `trip_places.id`, used as the selection key shared with the route list. */
@@ -23,6 +24,17 @@ export interface TripMapDay {
   points: TripMapPoint[];
 }
 
+/** Route geometry returned by the routing service, grouped by itinerary day. */
+export interface TripMapRoute {
+  /** 0-based day that owns this route geometry. */
+  dayIndex: number;
+  /** Per-leg key. A day can contain multiple independently routed legs. */
+  legId: string;
+  mode: TripRouteMode;
+  /** Ordered latitude/longitude pairs, normalized at the API boundary. */
+  coordinates: Array<[lat: number, lng: number]>;
+}
+
 export interface TripMapCandidate {
   destinationId: string;
   label: string;
@@ -33,7 +45,62 @@ export interface TripMapCandidate {
 /** Colours come from the shared day palette so the list and the map always agree. */
 const FUZHOU_CENTER: L.LatLngExpression = [26.08, 119.3];
 
+type MapCoordinate = [lat: number, lng: number];
+
+/**
+ * Keep the route meaningful when a routing provider is unavailable. A sampled
+ * quadratic Bezier makes stop-to-stop fallback legs visibly different from a
+ * road geometry without pretending to be turn-by-turn navigation.
+ */
+export function buildCurvedFallback(
+  points: MapCoordinate[],
+  mode: TripRouteMode = "walk",
+): MapCoordinate[] {
+  if (points.length < 2) return points;
+
+  const curve: MapCoordinate[] = [points[0]];
+  for (let index = 1; index < points.length; index += 1) {
+    const start = points[index - 1];
+    const end = points[index];
+    const deltaLat = end[0] - start[0];
+    const deltaLng = end[1] - start[1];
+    const length = Math.hypot(deltaLat, deltaLng);
+    if (length === 0) continue;
+
+    // Use the selected mode to vary the preview bend.
+    const bendByMode = { walk: 0.18, bike: -0.22, transit: 0.3, drive: -0.15 };
+    const bend =
+      Math.sign(bendByMode[mode]) *
+      Math.min(0.012, length * Math.abs(bendByMode[mode]));
+    const control: MapCoordinate = [
+      (start[0] + end[0]) / 2 - (deltaLng / length) * bend,
+      (start[1] + end[1]) / 2 + (deltaLat / length) * bend,
+    ];
+
+    for (let step = 1; step <= 8; step += 1) {
+      const t = step / 8;
+      const inverse = 1 - t;
+      curve.push([
+        inverse * inverse * start[0] +
+          2 * inverse * t * control[0] +
+          t * t * end[0],
+        inverse * inverse * start[1] +
+          2 * inverse * t * control[1] +
+          t * t * end[1],
+      ]);
+    }
+  }
+  return curve;
+}
+
+function hasRouteGeometry(route: MapCoordinate[]) {
+  // Two points are the same direct segment the fallback replaces. A provider
+  // geometry contains sampled intermediate points and may be rendered as-is.
+  return route.length > 2;
+}
+
 interface TripMapProps {
+  routes?: TripMapRoute[];
   days: TripMapDay[];
   candidates?: TripMapCandidate[];
   /** `trip_places.id` of the highlighted stop, or null. */
@@ -41,7 +108,11 @@ interface TripMapProps {
   onSelect: (placeId: number) => void;
   onAddCandidate?: (destinationId: string) => void;
   onDropDay?: (placeId: number, dayIndex: number) => void;
-  onDropPosition?: (placeId: number, dayIndex: number, position: number) => void;
+  onDropPosition?: (
+    placeId: number,
+    dayIndex: number,
+    position: number,
+  ) => void;
   editable?: boolean;
   label: string;
   enterFullscreenLabel: string;
@@ -50,6 +121,7 @@ interface TripMapProps {
 
 export function TripMap({
   days,
+  routes = [],
   candidates = [],
   selectedPlaceId,
   onSelect,
@@ -66,6 +138,9 @@ export function TripMap({
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const markersRef = useRef(new Map<number, L.Marker>());
+  const routeLinesRef = useRef<Array<{ dayIndex: number; line: L.Polyline }>>(
+    [],
+  );
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const onAddCandidateRef = useRef(onAddCandidate);
@@ -97,11 +172,19 @@ export function TripMap({
       zoomControl: true,
       attributionControl: true,
     }).setView(FUZHOU_CENTER, 12);
-    L.tileLayer(import.meta.env.VITE_TRIP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 18,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    L.tileLayer(
+      import.meta.env.VITE_TRIP_TILE_URL?.trim() ||
+        import.meta.env.VITE_MAP_TILE_URL?.trim() ||
+        (import.meta.env.PROD
+          ? "/tiles/{z}/{x}/{y}.png"
+          : "https://tile.openstreetmap.org/{z}/{x}/{y}.png"),
+      {
+        maxZoom: 18,
+        attribution:
+          import.meta.env.VITE_MAP_TILE_ATTRIBUTION?.trim() ||
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      },
+    ).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     const markers = markersRef.current;
@@ -145,7 +228,8 @@ export function TripMap({
       requestAnimationFrame(() => mapRef.current?.invalidateSize());
     };
     document.addEventListener("fullscreenchange", syncFullscreen);
-    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+    return () =>
+      document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
 
   useEffect(() => {
@@ -154,6 +238,7 @@ export function TripMap({
     if (!map || !layer) return;
     layer.clearLayers();
     markersRef.current.clear();
+    routeLinesRef.current = [];
 
     const bounds: L.LatLngExpression[] = [];
     for (const candidate of candidates) {
@@ -184,19 +269,41 @@ export function TripMap({
     }
     for (const day of days) {
       const color = tripDayColor(day.dayIndex);
-      const line = day.points.map((point): [number, number] => [
-        point.lat,
-        point.lng,
-      ]);
-      bounds.push(...line);
-      if (line.length > 1) {
-        L.polyline(line, {
+      for (const point of day.points) bounds.push([point.lat, point.lng]);
+      for (let index = 1; index < day.points.length; index += 1) {
+        const from = day.points[index - 1];
+        const to = day.points[index];
+        if (to.order !== from.order + 1) continue;
+        const legId = tripRouteLegId(day.dayIndex, from.placeId, to.placeId);
+        const route = routes.find((item) => item.legId === legId);
+        const mode = route?.mode ?? "walk";
+        const line =
+          route && hasRouteGeometry(route.coordinates)
+            ? route.coordinates
+            : buildCurvedFallback(
+                [
+                  [from.lat, from.lng],
+                  [to.lat, to.lng],
+                ],
+                mode,
+              );
+        if (line.length < 2) continue;
+        for (const position of line) bounds.push(position);
+        const dashArray = {
+          walk: "3 7",
+          bike: "9 5",
+          transit: "13 5 3 5",
+          drive: undefined,
+        }[mode];
+        const polyline = L.polyline(line, {
           color,
+          dashArray,
           weight: 4,
           opacity: 0.85,
           lineCap: "round",
           lineJoin: "round",
         }).addTo(layer);
+        routeLinesRef.current.push({ dayIndex: day.dayIndex, line: polyline });
       }
       for (const point of day.points) {
         const marker = L.marker([point.lat, point.lng], {
@@ -228,9 +335,8 @@ export function TripMap({
             const target =
               pointer &&
               Array.from(
-                layout?.querySelectorAll<HTMLElement>(
-                  "[data-trip-map-day]",
-                ) ?? [],
+                layout?.querySelectorAll<HTMLElement>("[data-trip-map-day]") ??
+                  [],
               ).find((element) => {
                 const rect = element.getBoundingClientRect();
                 return (
@@ -248,7 +354,8 @@ export function TripMap({
               const dropPosition = Number(position);
               if (
                 Number.isInteger(dropPosition) &&
-                (dayIndex !== point.dayIndex || dropPosition !== point.order - 1)
+                (dayIndex !== point.dayIndex ||
+                  dropPosition !== point.order - 1)
               ) {
                 onDropPositionRef.current?.(
                   point.placeId,
@@ -273,10 +380,18 @@ export function TripMap({
     } else {
       map.setView(FUZHOU_CENTER, 12);
     }
-  }, [candidates, days, editable]);
+  }, [candidates, days, editable, routes]);
 
   useEffect(() => {
     const map = mapRef.current;
+    const selectedDay = days.find((day) =>
+      day.points.some((point) => point.placeId === selectedPlaceId),
+    );
+    for (const route of routeLinesRef.current) {
+      const highlighted =
+        !selectedDay || selectedDay.dayIndex === route.dayIndex;
+      route.line.setStyle({ opacity: highlighted ? 0.85 : 0.3 });
+    }
     markersRef.current.forEach((marker, placeId) => {
       marker
         .getElement()
@@ -289,7 +404,7 @@ export function TripMap({
     if (!map.getBounds().pad(-0.15).contains(marker.getLatLng())) {
       map.panTo(marker.getLatLng());
     }
-  }, [days, selectedPlaceId]);
+  }, [days, routes, selectedPlaceId]);
 
   return (
     <div className="trip-map-frame" ref={frameRef}>
