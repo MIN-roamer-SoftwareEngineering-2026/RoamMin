@@ -46,6 +46,10 @@ void i18n.use(initReactI18next).init({
         routeLoading: "页面加载中…",
         saved: "资料已保存",
         saveFailed: "保存失败，请稍后重试。",
+        tripNameRequired: "请填写行程名称。",
+        destinationRequired: "请选择或输入目的地。",
+        tripRequired: "请填写行程名称和目的地。",
+        dateOrderInvalid: "返程日期不能早于出发日期。",
         backendUnavailable:
           "后端服务未启动。请先启动 Spring Boot 后端（端口 8080）再注册或登录。",
         signedInAs: "当前用户",
@@ -167,6 +171,10 @@ void i18n.use(initReactI18next).init({
         routeLoading: "Loading page…",
         saved: "Profile saved",
         saveFailed: "Could not save. Please try again.",
+        tripNameRequired: "Enter a trip name.",
+        destinationRequired: "Choose or enter a destination.",
+        tripRequired: "Enter a trip name and a destination.",
+        dateOrderInvalid: "The return date cannot be earlier than the start date.",
         backendUnavailable:
           "Backend service is not running. Start Spring Boot on port 8080 before registering or signing in.",
         signedInAs: "Signed in as",
