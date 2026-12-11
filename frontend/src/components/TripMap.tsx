@@ -33,6 +33,8 @@ export interface TripMapRoute {
   mode: TripRouteMode;
   /** Ordered latitude/longitude pairs, normalized at the API boundary. */
   coordinates: Array<[lat: number, lng: number]>;
+  /** Short distance/time caption drawn beside the leg, e.g. "Walk 1.2 km · 15 min". */
+  caption?: string;
 }
 
 export interface TripMapCandidate {
@@ -99,6 +101,35 @@ function hasRouteGeometry(route: MapCoordinate[]) {
   return route.length > 2;
 }
 
+/** Point halfway along the line by length; road geometry samples are uneven. */
+function midpointAlong(line: MapCoordinate[]): MapCoordinate {
+  const lengths = line
+    .slice(1)
+    .map((point, index) =>
+      Math.hypot(point[0] - line[index][0], point[1] - line[index][1]),
+    );
+  let remaining = lengths.reduce((sum, value) => sum + value, 0) / 2;
+  for (let index = 0; index < lengths.length; index += 1) {
+    if (remaining <= lengths[index] && lengths[index] > 0) {
+      const t = remaining / lengths[index];
+      const [a, b] = [line[index], line[index + 1]];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    remaining -= lengths[index];
+  }
+  return line[Math.floor(line.length / 2)];
+}
+
+function escapeHtml(value: string) {
+  return value.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        char
+      ] ?? char,
+  );
+}
+
 interface TripMapProps {
   routes?: TripMapRoute[];
   days: TripMapDay[];
@@ -114,6 +145,8 @@ interface TripMapProps {
     position: number,
   ) => void;
   editable?: boolean;
+  /** Show only this day and zoom to street level; null shows every day. */
+  focusDayIndex?: number | null;
   label: string;
   enterFullscreenLabel: string;
   exitFullscreenLabel: string;
@@ -129,6 +162,7 @@ export function TripMap({
   onDropDay,
   onDropPosition,
   editable = false,
+  focusDayIndex = null,
   label,
   enterFullscreenLabel,
   exitFullscreenLabel,
@@ -241,8 +275,12 @@ export function TripMap({
     routeLinesRef.current = [];
 
     const bounds: L.LatLngExpression[] = [];
+    const focused = focusDayIndex !== null;
+    const visibleDays = focused
+      ? days.filter((day) => day.dayIndex === focusDayIndex)
+      : days;
     for (const candidate of candidates) {
-      bounds.push([candidate.lat, candidate.lng]);
+      if (!focused) bounds.push([candidate.lat, candidate.lng]);
       const marker = L.marker([candidate.lat, candidate.lng], {
         interactive: editable,
         icon: L.divIcon({
@@ -267,7 +305,7 @@ export function TripMap({
       }
       marker.addTo(layer);
     }
-    for (const day of days) {
+    for (const day of visibleDays) {
       const color = tripDayColor(day.dayIndex);
       for (const point of day.points) bounds.push([point.lat, point.lng]);
       for (let index = 1; index < day.points.length; index += 1) {
@@ -304,6 +342,19 @@ export function TripMap({
           lineJoin: "round",
         }).addTo(layer);
         routeLinesRef.current.push({ dayIndex: day.dayIndex, line: polyline });
+        if (route?.caption) {
+          L.marker(midpointAlong(line), {
+            interactive: false,
+            keyboard: false,
+            // Stop pins stay readable when a short leg puts its caption near them.
+            zIndexOffset: -1000,
+            icon: L.divIcon({
+              className: "trip-map-leg",
+              html: `<span class="trip-map-leg-label" style="--pin-color:${color}">${escapeHtml(route.caption)}</span>`,
+              iconSize: [0, 0],
+            }),
+          }).addTo(layer);
+        }
       }
       for (const point of day.points) {
         const marker = L.marker([point.lat, point.lng], {
@@ -374,13 +425,17 @@ export function TripMap({
     }
 
     if (bounds.length === 1) {
-      map.setView(bounds[0], 14);
+      map.setView(bounds[0], focused ? 16 : 14);
     } else if (bounds.length > 1) {
-      map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 14 });
+      // A single day is read at street level; the overview stays at city level.
+      map.fitBounds(L.latLngBounds(bounds), {
+        padding: [48, 48],
+        maxZoom: focused ? 17 : 14,
+      });
     } else {
       map.setView(FUZHOU_CENTER, 12);
     }
-  }, [candidates, days, editable, routes]);
+  }, [candidates, days, editable, focusDayIndex, routes]);
 
   useEffect(() => {
     const map = mapRef.current;

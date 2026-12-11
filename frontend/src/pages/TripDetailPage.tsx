@@ -30,6 +30,7 @@ import { tripDayColor } from "../components/trip-map-palette";
 import {
   createTripRouteLeg,
   isTripRouteMode,
+  tripRouteLegId,
   type TripRouteMode,
 } from "../components/trip-route-legs";
 import type {
@@ -285,8 +286,17 @@ interface RoutingLeg {
   dayIndex: number;
   mode: TravelMode;
   uiMode: TripRouteMode;
+  km: number;
+  minutes: number;
   stops: [{ lat: number; lng: number }, { lat: number; lng: number }];
 }
+
+const legModeLabels = {
+  walk: "tripRouteWalk",
+  bike: "tripRouteBike",
+  transit: "tripRouteTransit",
+  drive: "tripRouteDrive",
+} as const;
 
 const routingModeByLegMode: Record<TripRouteMode, TravelMode> = {
   walk: "walking",
@@ -319,6 +329,8 @@ function TripPlacesPanel({
   const [moveError, setMoveError] = useState(false);
   const [destinationId, setDestinationId] = useState(DESTINATION_SAMPLES[0].id);
   const [addDayIndex, setAddDayIndex] = useState(0);
+  // null = follow the first day that has stops; "all" = city overview.
+  const [focusChoice, setFocusChoice] = useState<number | "all" | null>(null);
   const legModeKey = `roammin:trip:${trip.id}:leg-modes`;
   const [legModes, setLegModes] = useState<Record<string, TripRouteMode>>(
     () => {
@@ -359,6 +371,12 @@ function TripPlacesPanel({
       ),
     [days],
   );
+  // Never preselect a place that is already in the plan; fall back to the first
+  // free one, or "" when every sample is used so the add button disables itself.
+  const pickedDestinationId = occupiedDestinationIds.has(destinationId)
+    ? (DESTINATION_SAMPLES.find((item) => !occupiedDestinationIds.has(item.id))
+        ?.id ?? "")
+    : destinationId;
   const tripDays =
     trip.startDate && trip.endDate
       ? Math.floor(
@@ -408,9 +426,10 @@ function TripPlacesPanel({
 
   async function addOnMap(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !editable || occupiedDestinationIds.has(destinationId)) return;
+    if (busy || !editable || !pickedDestinationId) return;
     setMoveError(false);
-    if (!(await places.add(destinationId, addDayIndex))) setMoveError(true);
+    if (!(await places.add(pickedDestinationId, addDayIndex)))
+      setMoveError(true);
   }
 
   async function addCandidateOnMap(candidateId: string) {
@@ -435,13 +454,20 @@ function TripPlacesPanel({
         <label>
           {t("tripMapPickPlace")}
           <select
-            value={destinationId}
-            disabled={busy}
+            value={pickedDestinationId}
+            disabled={busy || !pickedDestinationId}
             onChange={(event) => setDestinationId(event.target.value)}
           >
             {DESTINATION_SAMPLES.map((item) => (
-              <option key={item.id} value={item.id}>
+              <option
+                key={item.id}
+                value={item.id}
+                disabled={occupiedDestinationIds.has(item.id)}
+              >
                 {item.name[language]}
+                {occupiedDestinationIds.has(item.id)
+                  ? ` · ${t("tripMapAlreadyAdded")}`
+                  : ""}
               </option>
             ))}
           </select>
@@ -460,18 +486,8 @@ function TripPlacesPanel({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          disabled={busy || occupiedDestinationIds.has(destinationId)}
-        >
+        <button type="submit" disabled={busy || !pickedDestinationId}>
           {t("tripMapAdd")}
-        </button>
-        <button
-          type="button"
-          disabled={busy || selectedPlaceId === null}
-          onClick={() => void removeOnMap()}
-        >
-          {t("tripMapRemove")}
         </button>
         {canEditMap &&
           occupiedDestinationIds.size < DESTINATION_SAMPLES.length && (
@@ -480,31 +496,6 @@ function TripPlacesPanel({
             </span>
           )}
       </form>
-    ) : null;
-
-  const dayTargets =
-    editable && !failed ? (
-      <div
-        className="trip-map-day-targets"
-        role="group"
-        aria-label={t("tripMapMoveDay")}
-      >
-        {targetDays.map((dayIndex) => (
-          <button
-            key={dayIndex}
-            type="button"
-            data-trip-map-day={dayIndex}
-            disabled={busy || selectedPlaceId === null}
-            onClick={() =>
-              selectedPlaceId !== null &&
-              void moveToDay(selectedPlaceId, dayIndex)
-            }
-            aria-label={t("tripMapMoveToDay", { n: dayIndex + 1 })}
-          >
-            {t("tripDayLabel", { n: dayIndex + 1 })}
-          </button>
-        ))}
-      </div>
     ) : null;
 
   const routeDays = useMemo<RouteDay[]>(() => {
@@ -555,6 +546,8 @@ function TripPlacesPanel({
           dayIndex: day.dayIndex,
           mode,
           uiMode: leg.mode,
+          km: leg.km,
+          minutes: leg.minutes,
           stops: [from.coords, to.coords],
         });
       }
@@ -586,15 +579,84 @@ function TripPlacesPanel({
     return () => controller.abort();
   }, [routingLegs]);
 
+  const legSummaries = useMemo(
+    () =>
+      new Map(
+        routingLegs.map((leg) => {
+          const resolved = routeResults[leg.cacheKey];
+          const km = resolved ? resolved.distanceMeters / 1000 : leg.km;
+          const minutes = resolved
+            ? Math.ceil(resolved.durationSeconds / 60)
+            : leg.minutes;
+          return [leg.legId, { leg, resolved, km, minutes }] as const;
+        }),
+      ),
+    [routingLegs, routeResults],
+  );
+
   const mapRoutes = useMemo<TripMapRoute[]>(
     () =>
-      routingLegs.map((leg) => ({
+      [...legSummaries.values()].map(({ leg, resolved, km, minutes }) => ({
         dayIndex: leg.dayIndex,
         legId: leg.legId,
         mode: leg.uiMode,
-        coordinates: routeResults[leg.cacheKey]?.positions ?? [],
+        coordinates: resolved?.positions ?? [],
+        caption: t("tripMapLegCaption", {
+          mode: t(legModeLabels[leg.uiMode]),
+          km: formatDistance(km),
+          minutes,
+        }),
       })),
-    [routingLegs, routeResults],
+    [legSummaries, t],
+  );
+
+  const focusDayIndex =
+    focusChoice === "all"
+      ? null
+      : (focusChoice ?? routeDays[0]?.dayIndex ?? null);
+  const visibleRouteDays =
+    focusDayIndex === null
+      ? routeDays
+      : routeDays.filter((day) => day.dayIndex === focusDayIndex);
+
+  function selectPlace(placeId: number | null) {
+    onSelect(placeId);
+    const day = routeDays.find((item) =>
+      item.rows.some((row) => row.placeId === placeId),
+    );
+    // Picking a stop of another day follows it, instead of hiding the selection.
+    if (day && focusDayIndex !== null && day.dayIndex !== focusDayIndex) {
+      setFocusChoice(day.dayIndex);
+    }
+  }
+
+  function focusDay(choice: number | "all") {
+    setFocusChoice(choice);
+    if (choice !== "all") setAddDayIndex(choice);
+  }
+
+  const dayTabs = (
+    <div className="trip-day-tabs" role="toolbar" aria-label={t("tripDayTabs")}>
+      <button
+        type="button"
+        aria-pressed={focusDayIndex === null}
+        onClick={() => focusDay("all")}
+      >
+        {t("tripDayOverview")}
+      </button>
+      {targetDays.map((dayIndex) => (
+        <button
+          key={dayIndex}
+          type="button"
+          data-trip-map-day={editable && !failed ? dayIndex : undefined}
+          aria-pressed={focusDayIndex === dayIndex}
+          style={{ "--pin-color": tripDayColor(dayIndex) } as CSSProperties}
+          onClick={() => focusDay(dayIndex)}
+        >
+          {t("tripDayShort", { n: dayIndex + 1 })}
+        </button>
+      ))}
+    </div>
   );
 
   const mapDays = useMemo<TripMapDay[]>(
@@ -632,204 +694,248 @@ function TripPlacesPanel({
     [language, occupiedDestinationIds],
   );
 
-  if (routeDays.length === 0) {
-    return (
-      <div className="trip-places-layout">
-        <div className="trip-map-shell trip-map-shell-empty">
-          <Suspense
-            fallback={
-              <div className="trip-map trip-map-pending" role="status">
-                {t("tripMapLoading")}
-              </div>
+  const selectedDay = routeDays.find((day) =>
+    day.rows.some((row) => row.placeId === selectedPlaceId),
+  );
+  const selectedRow = selectedDay?.rows.find(
+    (row) => row.placeId === selectedPlaceId,
+  );
+  const emptyNote = failed
+    ? t("tripPlacesLoadFailed")
+    : routeDays.length === 0
+      ? t("tripPlacesPlaceholder")
+      : mapDays.length === 0
+        ? t("tripPlacesNoCoords")
+        : null;
+
+  const selectionBar =
+    selectedRow && selectedDay && editable && !failed ? (
+      <div
+        className="trip-map-selection"
+        role="group"
+        aria-label={selectedRow.name}
+      >
+        <span
+          className="trip-route-number"
+          style={
+            {
+              "--pin-color": tripDayColor(selectedDay.dayIndex),
+            } as CSSProperties
+          }
+          aria-hidden="true"
+        >
+          {selectedRow.order}
+        </span>
+        <strong>{selectedRow.name}</strong>
+        <label>
+          {t("tripMapMoveDay")}
+          <select
+            value={selectedDay.dayIndex}
+            disabled={busy}
+            onChange={(event) =>
+              void moveToDay(selectedRow.placeId, Number(event.target.value))
             }
           >
-            <TripMap
-              days={[]}
-              candidates={canEditMap ? mapCandidates : []}
-              selectedPlaceId={null}
-              onSelect={() => undefined}
-              onAddCandidate={(destinationId) =>
-                void addCandidateOnMap(destinationId)
-              }
-              editable={editable}
-              label={t("tripMapLabel")}
-              enterFullscreenLabel={t("tripMapEnterFullscreen")}
-              exitFullscreenLabel={t("tripMapExitFullscreen")}
-            />
-          </Suspense>
-          {dayTargets}
-          {mapControls}
-          {moveError && (
-            <p className="trip-map-error" role="alert">
-              {t("tripMapMoveFailed")}
-            </p>
-          )}
-          <div className="trip-places-overlay">
-            <MapPin size={28} weight="duotone" aria-hidden="true" />
-            <p>
-              {failed ? t("tripPlacesLoadFailed") : t("tripPlacesPlaceholder")}
-            </p>
-          </div>
-        </div>
-        <div className="trip-route-panel">
-          <p className="trip-route-heading">{t("tripRouteHeading")}</p>
-          <p className="trip-map-hint">{t("tripMapHint")}</p>
-        </div>
+            {targetDays.map((dayIndex) => (
+              <option key={dayIndex} value={dayIndex}>
+                {t("tripDayLabel", { n: dayIndex + 1 })}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void removeOnMap()}
+        >
+          {t("tripMapRemove")}
+        </button>
       </div>
-    );
+    ) : null;
+  function dayTotals(dayIndex: number) {
+    let km = 0;
+    let minutes = 0;
+    let legs = 0;
+    for (const item of legSummaries.values()) {
+      if (item.leg.dayIndex !== dayIndex) continue;
+      km += item.km;
+      minutes += item.minutes;
+      legs += 1;
+    }
+    return legs === 0 ? null : { km, minutes };
   }
 
   return (
     <div className="trip-places-layout">
-      {mapDays.length > 0 ? (
-        <div className="trip-map-shell">
-          <Suspense
-            fallback={
-              <div className="trip-map trip-map-pending" role="status">
-                {t("tripMapLoading")}
-              </div>
-            }
-          >
-            <TripMap
-              days={mapDays}
-              routes={mapRoutes}
-              candidates={canEditMap ? mapCandidates : []}
-              selectedPlaceId={selectedPlaceId}
-              onSelect={onSelect}
-              onAddCandidate={(destinationId) =>
-                void addCandidateOnMap(destinationId)
-              }
-              editable={editable}
-              onDropDay={(placeId, dayIndex) =>
-                void moveToDay(placeId, dayIndex)
-              }
-              onDropPosition={(placeId, dayIndex, position) =>
-                void moveToPosition(placeId, dayIndex, position)
-              }
-              label={t("tripMapLabel")}
-              enterFullscreenLabel={t("tripMapEnterFullscreen")}
-              exitFullscreenLabel={t("tripMapExitFullscreen")}
-            />
-          </Suspense>
-          {dayTargets}
-          {mapControls}
-          {moveError && (
-            <p className="trip-map-error" role="alert">
-              {t("tripMapMoveFailed")}
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="trip-places-placeholder">
-          <MapPin size={32} weight="duotone" aria-hidden="true" />
-          <p>{t("tripPlacesNoCoords")}</p>
-        </div>
-      )}
       <div className="trip-route-panel">
-        <p className="trip-route-heading">{t("tripRouteHeading")}</p>
-        {routeDays.some((day) =>
-          day.rows.some(
-            (row, index) => row.coords && day.rows[index + 1]?.coords,
-          ),
-        ) && <TripRouteModeLegend />}
-        <ul className="trip-route">
-          {routeDays.map((day) => (
-            <li key={day.dayIndex} className="trip-route-day">
-              <p className="trip-route-day-head">
-                <span
-                  className="trip-route-swatch"
+        {dayTabs}
+        {routeDays.length > 0 && <TripRouteModeLegend />}
+        {visibleRouteDays.length === 0 ? (
+          <p
+            className="trip-route-empty"
+            data-trip-map-day={
+              editable && !failed ? (focusDayIndex ?? 0) : undefined
+            }
+            data-trip-map-position={editable && !failed ? 0 : undefined}
+          >
+            {failed ? t("tripPlacesLoadFailed") : t("tripDayEmpty")}
+          </p>
+        ) : (
+          <ul className="trip-route">
+            {visibleRouteDays.map((day) => {
+              const totals = dayTotals(day.dayIndex);
+              return (
+                <li
+                  key={day.dayIndex}
+                  className="trip-route-day"
                   style={
                     {
                       "--pin-color": tripDayColor(day.dayIndex),
                     } as CSSProperties
                   }
-                  aria-hidden="true"
-                />
-                <strong>{t("tripDayLabel", { n: day.dayIndex + 1 })}</strong>
-                <small>{t("tripDayCount", { count: day.rows.length })}</small>
-                {day.km === null ? null : (
-                  <small className="trip-route-day-km">
-                    {t("tripDayDistance", { km: formatDistance(day.km) })}
-                  </small>
-                )}
-              </p>
-              <ul className="trip-route-stops">
-                {day.rows.map((row, index) => {
-                  const next = day.rows[index + 1];
-                  const leg =
-                    row.coords && next?.coords
-                      ? createTripRouteLeg(
-                          day.dayIndex,
-                          { placeId: row.placeId, coords: row.coords },
-                          { placeId: next.placeId, coords: next.coords },
-                          legModes,
-                        )
-                      : null;
-                  return (
-                    <Fragment key={row.placeId}>
-                      <li>
-                        <button
-                          type="button"
-                          data-trip-map-day={day.dayIndex}
-                          data-trip-map-position={row.order - 1}
-                          className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
-                          aria-pressed={row.placeId === selectedPlaceId}
-                          onClick={() => onSelect(row.placeId)}
-                        >
-                          <span
-                            className="trip-route-number"
-                            style={
-                              {
-                                "--pin-color": tripDayColor(day.dayIndex),
-                              } as CSSProperties
-                            }
-                          >
-                            {row.order}
-                          </span>
-                          <span className="trip-route-text">
-                            <strong>{row.name}</strong>
-                            {row.district ? (
-                              <small>{row.district}</small>
-                            ) : null}
-                          </span>
-                          {row.coords ? null : (
-                            <span className="trip-route-flag">
-                              {t("tripPlaceNoCoords")}
-                            </span>
+                >
+                  <p className="trip-route-day-head">
+                    <span className="trip-route-day-badge">
+                      {t("tripDayShort", { n: day.dayIndex + 1 })}
+                    </span>
+                    <small>
+                      {t("tripDayCount", { count: day.rows.length })}
+                    </small>
+                    {totals ? (
+                      <small className="trip-route-day-km">
+                        {t("tripDayTotals", {
+                          km: formatDistance(totals.km),
+                          minutes: totals.minutes,
+                        })}
+                      </small>
+                    ) : null}
+                  </p>
+                  <ul className="trip-route-stops">
+                    {day.rows.map((row, index) => {
+                      const next = day.rows[index + 1];
+                      const summary = next
+                        ? legSummaries.get(
+                            tripRouteLegId(
+                              day.dayIndex,
+                              row.placeId,
+                              next.placeId,
+                            ),
+                          )
+                        : undefined;
+                      const leg =
+                        row.coords && next?.coords
+                          ? createTripRouteLeg(
+                              day.dayIndex,
+                              { placeId: row.placeId, coords: row.coords },
+                              { placeId: next.placeId, coords: next.coords },
+                              legModes,
+                            )
+                          : null;
+                      return (
+                        <Fragment key={row.placeId}>
+                          <li>
+                            <button
+                              type="button"
+                              data-trip-map-day={day.dayIndex}
+                              data-trip-map-position={row.order - 1}
+                              className={`trip-route-row${row.placeId === selectedPlaceId ? " is-selected" : ""}`}
+                              aria-pressed={row.placeId === selectedPlaceId}
+                              onClick={() =>
+                                selectPlace(
+                                  row.placeId === selectedPlaceId
+                                    ? null
+                                    : row.placeId,
+                                )
+                              }
+                            >
+                              <span className="trip-route-number">
+                                {row.order}
+                              </span>
+                              <span className="trip-route-text">
+                                <strong>{row.name}</strong>
+                                {row.district ? (
+                                  <small>{row.district}</small>
+                                ) : null}
+                              </span>
+                              {row.coords ? null : (
+                                <span className="trip-route-flag">
+                                  {t("tripPlaceNoCoords")}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                          {leg && next && (
+                            <TripRouteLeg
+                              leg={leg}
+                              resolved={summary?.resolved}
+                              from={row.name}
+                              to={next.name}
+                              color={tripDayColor(day.dayIndex)}
+                              onModeChange={(mode) =>
+                                changeLegMode(leg.id, mode)
+                              }
+                            />
                           )}
-                        </button>
-                      </li>
-                      {leg && next && (
-                        <TripRouteLeg
-                          leg={leg}
-                          resolved={
-                            routeResults[
-                              routingLegs.find((item) => item.legId === leg.id)
-                                ?.cacheKey ?? ""
-                            ]
-                          }
-                          from={row.name}
-                          to={next.name}
-                          color={tripDayColor(day.dayIndex)}
-                          onModeChange={(mode) => changeLegMode(leg.id, mode)}
-                        />
-                      )}
-                    </Fragment>
-                  );
-                })}
-                {editable && !failed ? (
-                  <li
-                    className="trip-route-drop-zone"
-                    data-trip-map-day={day.dayIndex}
-                    data-trip-map-position={day.rows.length}
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </ul>
-            </li>
-          ))}
-        </ul>
+                        </Fragment>
+                      );
+                    })}
+                    {editable && !failed ? (
+                      <li
+                        className="trip-route-drop-zone"
+                        data-trip-map-day={day.dayIndex}
+                        data-trip-map-position={day.rows.length}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </ul>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <p className="trip-map-hint">{t("tripMapHint")}</p>
+      </div>
+      <div className="trip-map-shell">
+        <Suspense
+          fallback={
+            <div className="trip-map trip-map-pending" role="status">
+              {t("tripMapLoading")}
+            </div>
+          }
+        >
+          <TripMap
+            days={mapDays}
+            routes={mapRoutes}
+            candidates={canEditMap ? mapCandidates : []}
+            selectedPlaceId={selectedPlaceId}
+            onSelect={selectPlace}
+            onAddCandidate={(destinationId) =>
+              void addCandidateOnMap(destinationId)
+            }
+            editable={editable}
+            focusDayIndex={focusDayIndex}
+            onDropDay={(placeId, dayIndex) => void moveToDay(placeId, dayIndex)}
+            onDropPosition={(placeId, dayIndex, position) =>
+              void moveToPosition(placeId, dayIndex, position)
+            }
+            label={t("tripMapLabel")}
+            enterFullscreenLabel={t("tripMapEnterFullscreen")}
+            exitFullscreenLabel={t("tripMapExitFullscreen")}
+          />
+        </Suspense>
+        {selectionBar}
+        {mapControls}
+        {moveError && (
+          <p className="trip-map-error" role="alert">
+            {t("tripMapMoveFailed")}
+          </p>
+        )}
+        {emptyNote && (
+          <div className="trip-places-overlay">
+            <MapPin size={28} weight="duotone" aria-hidden="true" />
+            <p>{emptyNote}</p>
+          </div>
+        )}
       </div>
     </div>
   );
