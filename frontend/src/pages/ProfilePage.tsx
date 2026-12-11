@@ -14,7 +14,6 @@ import {
   MapPin,
   SlidersHorizontal,
 } from "@phosphor-icons/react";
-import { RegistrationWelcome } from "../components/RegistrationWelcome";
 import { LogoutAction } from "../components/LogoutAction";
 
 export function ProfilePage() {
@@ -135,7 +134,6 @@ export function ProfilePage() {
   const missingName = dirty && !nickname.trim();
   return (
     <main className="page-shell profile-page traveler-profile">
-      <RegistrationWelcome />
       <Link className="back-link" to="/my">
         <ArrowLeft size={16} aria-hidden="true" />
         {t("backHome")}
