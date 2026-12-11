@@ -1,20 +1,19 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { CalendarBlank, CaretRight, MapPin, Plus, Users } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { Plus } from "@phosphor-icons/react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
+import { TripShowcase } from "../components/TripShowcase";
 import { useAuthStore } from "../store/authStore";
 import type { Trip } from "../types";
 import "../trips.css";
 
-const TripOverviewMap = lazy(() => import("../components/TripOverviewMap"));
 
 export function MyTripsPage() {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const [params] = useSearchParams();
   const [trips, setTrips] = useState<Trip[]>([]);
-  const [counts, setCounts] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -25,12 +24,6 @@ export function MyTripsPage() {
       .then((result) => {
         if (!active) return;
         setTrips(result);
-        setCounts({});
-        for (const trip of result) {
-          void socialApi.tripMembers(trip.id).then((members) => {
-            if (active) setCounts((current) => ({ ...current, [trip.id]: members.length }));
-          }).catch(() => { /* Keep the trip accessible if its member list is unavailable. */ });
-        }
       })
       .catch((reason) => {
         if (active) setError(reason instanceof Error ? reason.message : t("loadFailed"));
@@ -61,7 +54,6 @@ export function MyTripsPage() {
           {error}
         </p>
       )}
-      {!loading && !error && <Suspense fallback={null}><TripOverviewMap trips={trips}/></Suspense>}
       {loading ? (
         <p className="trip-state">{t("loading")}</p>
       ) : error ? null : trips.length === 0 ? (
@@ -73,47 +65,12 @@ export function MyTripsPage() {
           </Link>
         </section>
       ) : (
-        <section className="trip-list" aria-label={t("myTrips")}>
+        <section className="trip-showcase-list" aria-label={t("myTrips")}>
           {trips.map((trip) => (
-            <Link
-              className="trip-list-item trip-list-link"
-              key={trip.id}
-              to={`/trips/${trip.id}`}
-            >
-              <div>
-                <span className="trip-id">ID {trip.id}</span>
-                <h2>{trip.title}</h2>
-                <p>
-                  <MapPin size={16} />
-                  {trip.destination}
-                </p>
-                <p>
-                  <CalendarBlank size={16} />
-                  {formatDates(trip, t("dateNotSet"))}
-                </p>
-                <p>
-                  <Users size={16} aria-hidden="true" />
-                  {t("tripMembers")} · {counts[trip.id] ?? "—"}
-                </p>
-              </div>
-              <div className="trip-list-actions">
-                <span className="trip-visibility">
-                  {t(trip.isPublic ? "publicTrip" : "privateTrip")}
-                </span>
-                <span className="trip-detail-link-label">
-                  {t("viewTripDetail")}{" "}
-                  <CaretRight size={16} aria-hidden="true" />
-                </span>
-              </div>
-            </Link>
+            <TripShowcase key={trip.id} trip={trip} />
           ))}
         </section>
       )}
     </main>
   );
-}
-function formatDates(trip: Trip, fallback: string) {
-  return trip.startDate || trip.endDate
-    ? [trip.startDate, trip.endDate].filter(Boolean).join(" - ")
-    : fallback;
 }
