@@ -91,12 +91,20 @@ export function CreateTripPage() {
     event.preventDefault();
     const title = form.title.trim();
     const destination = form.destination.trim();
-    if (!title || !destination) {
-      setError(`${t("tripName")} / ${t("destination")}: ${t("saveFailed")}`);
+    if (!title && !destination) {
+      setError(t("tripRequired"));
+      return;
+    }
+    if (!title) {
+      setError(t("tripNameRequired"));
+      return;
+    }
+    if (!destination) {
+      setError(t("destinationRequired"));
       return;
     }
     if (form.startDate && form.endDate && form.endDate < form.startDate) {
-      setError(`${t("startDate")} / ${t("endDate")}: ${t("saveFailed")}`);
+      setError(t("dateOrderInvalid"));
       return;
     }
     setSubmitting(true);
