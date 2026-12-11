@@ -27,16 +27,30 @@ import org.springframework.web.client.RestClientException;
 @RequestMapping("/api/v1/routes")
 public class RouteController {
     private final RestClient amap;
+    private final RestClient osrm;
     private final String apiKey;
+    private final boolean osrmEnabled;
 
-    public RouteController(@Value("${app.amap.api-key:}") String apiKey) {
+    public RouteController(
+        @Value("${app.amap.api-key:}") String apiKey,
+        @Value("${app.routing.osrm.enabled:true}") boolean osrmEnabled,
+        @Value("${app.routing.osrm.base-url:https://router.project-osrm.org}") String osrmBaseUrl
+    ) {
         this.apiKey = apiKey;
+        this.osrmEnabled = osrmEnabled;
         SimpleClientHttpRequestFactory requests = new SimpleClientHttpRequestFactory();
         requests.setConnectTimeout(Duration.ofSeconds(3));
         requests.setReadTimeout(Duration.ofSeconds(8));
         this.amap = RestClient.builder()
             .baseUrl("https://restapi.amap.com")
             .requestFactory(requests)
+            .build();
+        SimpleClientHttpRequestFactory osrmRequests = new SimpleClientHttpRequestFactory();
+        osrmRequests.setConnectTimeout(Duration.ofSeconds(3));
+        osrmRequests.setReadTimeout(Duration.ofSeconds(12));
+        this.osrm = RestClient.builder()
+            .baseUrl(osrmBaseUrl)
+            .requestFactory(osrmRequests)
             .build();
     }
 
@@ -46,7 +60,10 @@ public class RouteController {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Transit routing is not configured");
         }
         if (apiKey.isBlank()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Routing service is not configured");
+            if (!osrmEnabled) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Routing service is not configured");
+            }
+            return osrmRoute(request);
         }
 
         Stop from = request.stops().get(0);
@@ -97,6 +114,59 @@ public class RouteController {
         } catch (RestClientException | NumberFormatException exception) {
             throw invalidRoute();
         }
+    }
+
+    private ApiResponse<RouteResult> osrmRoute(RouteRequest request) {
+        Stop from = request.stops().get(0);
+        Stop to = request.stops().get(1);
+        String profile = switch (request.mode()) {
+            case walking -> "foot";
+            case cycling -> "bike";
+            case driving -> "car";
+            default -> "car";
+        };
+        String coordinates = format(from) + ";" + format(to);
+        try {
+            JsonNode response = osrm.get()
+                .uri(uri -> uri.path("/route/v1/{profile}/{coordinates}")
+                    .queryParam("overview", "full")
+                    .queryParam("geometries", "geojson")
+                    .build(profile, coordinates))
+                .retrieve()
+                .body(JsonNode.class);
+            if (response == null || !"Ok".equals(response.path("code").asText())) {
+                throw invalidRoute();
+            }
+            JsonNode route = response.path("routes").path(0);
+            double distance = route.path("distance").asDouble(-1);
+            double duration = route.path("duration").asDouble(-1);
+            List<List<Double>> points = readOsrmCoordinates(route.path("geometry").path("coordinates"));
+            if (distance < 0 || duration < 0 || points.size() < 2) {
+                throw invalidRoute();
+            }
+            return ApiResponse.success(new RouteResult(
+                request.dayIndex(), Math.round(distance), Math.round(duration), "WGS84", points
+            ));
+        } catch (RestClientException | NumberFormatException exception) {
+            throw invalidRoute();
+        }
+    }
+
+    private static List<List<Double>> readOsrmCoordinates(JsonNode points) {
+        List<List<Double>> coordinates = new ArrayList<>();
+        for (JsonNode point : points) {
+            double lng = point.path(0).asDouble(Double.NaN);
+            double lat = point.path(1).asDouble(Double.NaN);
+            if (!Double.isFinite(lng) || !Double.isFinite(lat)
+                || Math.abs(lng) > 180 || Math.abs(lat) > 90) {
+                throw invalidRoute();
+            }
+            List<Double> coordinate = List.of(lng, lat);
+            if (coordinates.isEmpty() || !coordinate.equals(coordinates.get(coordinates.size() - 1))) {
+                coordinates.add(coordinate);
+            }
+        }
+        return coordinates;
     }
 
     private static String format(Stop stop) {

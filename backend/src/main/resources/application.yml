@@ -32,3 +32,7 @@ app:
       timeout: ${QWEN_TIMEOUT:45s}
   amap:
     api-key: ${AMAP_WEB_SERVICE_KEY:}
+  routing:
+    osrm:
+      enabled: ${ROUTING_OSRM_ENABLED:true}
+      base-url: ${ROUTING_OSRM_URL:https://router.project-osrm.org}
