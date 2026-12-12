@@ -179,6 +179,32 @@ const outingTemplates = [
     description: "沿海边慢慢走，到了再挑一处喜欢的海岸。",
   },
 ];
+const SLOGAN = "不是同路，是同频。";
+/**
+ * The page's one picture: four travellers who agreed on a pace before they
+ * agreed on a route. Decorative — the copy carries the meaning, so the image
+ * stays out of the accessibility tree.
+ */
+function BuddiesHero() {
+  const copy = useFieldCopy();
+  return (
+    <header className="fg-buddies-hero">
+      <img src="/field-guide/buddies-hero.webp" alt="" decoding="async" />
+      <div className="fg-buddies-hero-copy">
+        <p className="fg-buddies-hero-kicker">{copy("查找旅伴")}</p>
+        <h1>{copy(SLOGAN)}</h1>
+        <p className="fg-buddies-hero-lead">
+          {copy("路线可以商量，节奏不必迁就。先把频率对上，再决定往哪走。")}
+        </p>
+        <ul className="fg-buddies-hero-tags">
+          {outingTemplates.map((idea) => (
+            <li key={idea.type}>{copy(idea.type)}</li>
+          ))}
+        </ul>
+      </div>
+    </header>
+  );
+}
 export function BuddyBoard({ showPet }: { showPet: boolean }) {
   const copy = useFieldCopy();
   const ideas = outingTemplates.map((idea) => ({
@@ -278,9 +304,7 @@ export function BuddyBoard({ showPet }: { showPet: boolean }) {
   }
   return (
     <main className="page-shell fg-buddies">
-      <header className="fg-page-heading">
-        <h1>{copy("查找旅伴")}</h1>
-      </header>
+      <BuddiesHero />
       <div className="fg-buddy-layout">
         <div>
           <nav className="fg-tabs" aria-label={copy("查找旅伴")}>
