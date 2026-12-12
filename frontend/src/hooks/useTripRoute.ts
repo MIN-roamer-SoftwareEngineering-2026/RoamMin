@@ -49,6 +49,7 @@ export const legModeLabels = {
   walk: "tripRouteWalk",
   bike: "tripRouteBike",
   transit: "tripRouteTransit",
+  subway: "tripRouteSubway",
   drive: "tripRouteDrive",
 } as const;
 
@@ -56,6 +57,7 @@ const routingModeByLegMode: Record<TripRouteMode, TravelMode> = {
   walk: "walking",
   bike: "cycling",
   transit: "transit",
+  subway: "subway",
   drive: "driving",
 };
 
@@ -164,7 +166,7 @@ export function useTripRoute(tripId: number, days: TripPlaceDay[]) {
   useEffect(() => {
     const controller = new AbortController();
     for (const leg of routingLegs) {
-      if (leg.mode === "transit" || routeCache.has(leg.cacheKey)) continue;
+      if (routeCache.has(leg.cacheKey)) continue;
       void requestRouteLeg(
         { dayIndex: leg.dayIndex, mode: leg.mode, stops: leg.stops },
         controller.signal,
@@ -207,7 +209,10 @@ export function useTripRoute(tripId: number, days: TripPlaceDay[]) {
         mode: leg.uiMode,
         coordinates: resolved?.positions ?? [],
         caption: t("tripMapLegCaption", {
-          mode: t(legModeLabels[leg.uiMode]),
+          // Bus and subway legs name their lines, e.g. "52路 → 地铁1号线".
+          mode: resolved?.rides.length
+            ? resolved.rides.map((ride) => ride.line).join(" → ")
+            : t(legModeLabels[leg.uiMode]),
           km: formatDistance(km),
           minutes,
         }),

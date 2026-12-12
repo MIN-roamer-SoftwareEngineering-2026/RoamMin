@@ -1,4 +1,10 @@
-import { Bicycle, Car, PersonSimpleWalk, Train } from "@phosphor-icons/react";
+import {
+  Bicycle,
+  Bus,
+  Car,
+  PersonSimpleWalk,
+  Subway,
+} from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { RouteLeg } from "../api/routing";
@@ -14,13 +20,15 @@ const modeLabels = {
   walk: "tripRouteWalk",
   bike: "tripRouteBike",
   transit: "tripRouteTransit",
+  subway: "tripRouteSubway",
   drive: "tripRouteDrive",
 } as const;
 
 const modeIcons = {
   walk: PersonSimpleWalk,
   bike: Bicycle,
-  transit: Train,
+  transit: Bus,
+  subway: Subway,
   drive: Car,
 };
 
@@ -90,15 +98,42 @@ export function TripRouteLeg({
         })}
       </span>
       <span className="trip-route-leg-estimate" aria-live="polite">
-        {t(resolved ? "tripRouteLegActual" : "tripRouteLegEstimate", {
-          km: formatDistance(
-            resolved ? resolved.distanceMeters / 1000 : leg.km,
-          ),
-          minutes: resolved
-            ? Math.ceil(resolved.durationSeconds / 60)
-            : leg.minutes,
-        })}
+        {t(
+          resolved?.preview
+            ? "tripRouteLegRoadPreview"
+            : resolved
+              ? "tripRouteLegActual"
+              : "tripRouteLegEstimate",
+          {
+            km: formatDistance(
+              resolved ? resolved.distanceMeters / 1000 : leg.km,
+            ),
+            minutes: resolved
+              ? Math.ceil(resolved.durationSeconds / 60)
+              : leg.minutes,
+          },
+        )}
       </span>
+      {resolved && resolved.rides.length > 0 ? (
+        <ol className="trip-route-leg-rides">
+          {resolved.rides.map((ride, index) => {
+            const RideIcon = ride.kind === "subway" ? Subway : Bus;
+            return (
+              <li key={`${ride.line}-${index}`}>
+                <RideIcon size={15} aria-hidden="true" />
+                <strong>{ride.line}</strong>
+                {ride.from && ride.to
+                  ? t("tripRouteRide", {
+                      from: ride.from,
+                      to: ride.to,
+                      count: ride.stops,
+                    })
+                  : null}
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
     </li>
   );
 }

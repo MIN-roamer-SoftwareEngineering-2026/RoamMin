@@ -1,12 +1,19 @@
 import { distanceKm } from "../data/distance";
 
-export const tripRouteModes = ["walk", "bike", "transit", "drive"] as const;
+export const tripRouteModes = [
+  "walk",
+  "bike",
+  "transit",
+  "subway",
+  "drive",
+] as const;
 export type TripRouteMode = (typeof tripRouteModes)[number];
 
 const speedKmPerHour: Record<TripRouteMode, number> = {
   walk: 4.5,
   bike: 15,
   transit: 22,
+  subway: 30,
   drive: 35,
 };
 

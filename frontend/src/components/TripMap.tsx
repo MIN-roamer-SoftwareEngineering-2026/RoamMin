@@ -70,7 +70,13 @@ export function buildCurvedFallback(
     if (length === 0) continue;
 
     // Use the selected mode to vary the preview bend.
-    const bendByMode = { walk: 0.18, bike: -0.22, transit: 0.3, drive: -0.15 };
+    const bendByMode = {
+      walk: 0.18,
+      bike: -0.22,
+      transit: 0.3,
+      subway: -0.26,
+      drive: -0.15,
+    };
     const bend =
       Math.sign(bendByMode[mode]) *
       Math.min(0.012, length * Math.abs(bendByMode[mode]));
@@ -331,6 +337,7 @@ export function TripMap({
           walk: "3 7",
           bike: "9 5",
           transit: "13 5 3 5",
+          subway: "16 4",
           drive: undefined,
         }[mode];
         const polyline = L.polyline(line, {
