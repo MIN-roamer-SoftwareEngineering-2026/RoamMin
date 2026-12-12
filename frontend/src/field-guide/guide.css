@@ -959,6 +959,20 @@ button.fg-text {
   border-radius: 18px;
   padding: 15px 17px 17px;
   background: var(--surface);
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+.fg-community-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.fg-community-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .fg-community-meta {
   display: flex;
@@ -1018,6 +1032,60 @@ button.fg-text {
   white-space: pre-line;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+}
+.fg-community-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.fg-community-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(0 0 0 / 58%);
+  cursor: pointer;
+}
+.fg-community-detail {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: 82vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  background: var(--surface);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 35%);
+}
+.fg-community-detail h2 {
+  margin: 14px 0 4px;
+  font-size: 24px;
+}
+.fg-community-detail-meta {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.fg-community-detail-body {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.65;
+}
+.fg-community-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+@media (max-width: 560px) {
+  .fg-community-dialog {
+    padding: 14px;
+  }
+  .fg-community-detail {
+    padding: 20px;
+  }
 }
 .fg-compose label.fg-check {
   display: flex;
