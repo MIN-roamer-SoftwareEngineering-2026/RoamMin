@@ -4,6 +4,8 @@ import type {
   ChatRequest,
   ItineraryDraft,
   ItineraryRequest,
+  RoutePlan,
+  RoutePlanRequest,
 } from "../types";
 import { http, unwrap } from "./http";
 
@@ -18,6 +20,8 @@ export const aiApi = {
         config,
       ),
     ),
+  planTrip: (input: RoutePlanRequest) =>
+    unwrap(http.post<ApiResponse<RoutePlan>>("/ai/plan-trip", input, config)),
   chat: (input: ChatRequest) =>
     unwrap(http.post<ApiResponse<ChatReply>>("/ai/chat", input, config)),
 };

@@ -1,13 +1,22 @@
 import { useState } from "react";
-import { ChatCircleDots, Info, MapTrifold, Sparkle } from "@phosphor-icons/react";
+import {
+  ChatCircleDots,
+  Info,
+  MapTrifold,
+  Path,
+  Sparkle,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { AiChatPanel } from "../components/ai/AiChatPanel";
 import { ItineraryGenerator } from "../components/ai/ItineraryGenerator";
+import { RoutePlanner } from "../components/ai/RoutePlanner";
 import "../ai.css";
 
 export function AiAssistantPage() {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<"itinerary" | "chat">("itinerary");
+  const [mode, setMode] = useState<"itinerary" | "route" | "chat">(
+    "itinerary",
+  );
 
   return (
     <main className="page-shell ai-page">
@@ -33,6 +42,14 @@ export function AiAssistantPage() {
         </button>
         <button
           type="button"
+          aria-pressed={mode === "route"}
+          aria-controls="ai-route-panel"
+          onClick={() => setMode("route")}
+        >
+          <Path size={19} aria-hidden="true" /> {t("aiRouteMode")}
+        </button>
+        <button
+          type="button"
           aria-pressed={mode === "chat"}
           aria-controls="ai-chat-panel"
           onClick={() => setMode("chat")}
@@ -42,6 +59,9 @@ export function AiAssistantPage() {
       </div>
       <div id="ai-itinerary-panel" hidden={mode !== "itinerary"}>
         <ItineraryGenerator />
+      </div>
+      <div id="ai-route-panel" hidden={mode !== "route"}>
+        <RoutePlanner />
       </div>
       <div id="ai-chat-panel" hidden={mode !== "chat"}>
         <AiChatPanel />
