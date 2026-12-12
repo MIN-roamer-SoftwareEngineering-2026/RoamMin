@@ -3,11 +3,22 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "re
 import { createPortal } from "react-dom";
 import { socialApi } from "../api/social";
 import { UserSearch } from "../components/UserSearch";
-import type { BuddyPost } from "../types";
+import type { BuddyFeedPost, BuddyPost } from "../types";
 import { useAuthStore } from "../store/authStore";
 import { useMotion } from "./useMotion";
 import { localSignature } from "./Portrait";
 import voices from "./voices.json";
+
+function communityTag(post: BuddyFeedPost, copy: (text: string) => string) {
+  const text = `${post.title} ${post.description}`;
+  if (/拼车|找|缺|同行|搭子|伴|join|companion|buddy/i.test(text)) {
+    return copy("找旅伴");
+  }
+  if (/咖啡|美食|测评|餐厅|小吃|food|coffee|review/i.test(text)) {
+    return copy("美食测评");
+  }
+  return copy("景点分享");
+}
 
 export function Messenger() {
   const copy = useFieldCopy();
@@ -183,6 +194,8 @@ export function BuddyBoard({ showPet }: { showPet: boolean }) {
     [reload, setReload] = useState(0),
     [err, setErr] = useState(""),
     [postError, setPostError] = useState("");
+  const [community, setCommunity] = useState<BuddyFeedPost[] | null>(null),
+    [communityError, setCommunityError] = useState("");
   const [draft, setDraft] = useState({ ...ideas[0], date: "" }),
     [busy, setBusy] = useState(false),
     [share, setShare] = useState(false),
@@ -199,6 +212,22 @@ export function BuddyBoard({ showPet }: { showPet: boolean }) {
       })
       .catch((e) => {
         if (active) setErr(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reload, user.id]);
+
+  useEffect(() => {
+    let active = true;
+    setCommunityError("");
+    void socialApi
+      .buddyFeed()
+      .then((posts) => {
+        if (active) setCommunity(posts);
+      })
+      .catch((e) => {
+        if (active) setCommunityError(e.message);
       });
     return () => {
       active = false;
@@ -415,6 +444,60 @@ export function BuddyBoard({ showPet }: { showPet: boolean }) {
                   ))
                 ) : (
                   <p>{copy("还没有发出邀约。可以从上面的一张同行签开始。")}</p>
+                )}
+              </section>
+              <section className="fg-community" aria-labelledby="fg-community-title">
+                <div className="fg-community-heading">
+                  <div>
+                    <h2 id="fg-community-title">{copy("旅人社区")}</h2>
+                    <p>{copy("来自其他旅人的分享")}</p>
+                  </div>
+                </div>
+                {communityError ? (
+                  <p role="alert">
+                    {communityError}{" "}
+                    <button
+                      className="fg-text"
+                      type="button"
+                      onClick={() => setReload((r) => r + 1)}
+                    >
+                      {copy("重试")}
+                    </button>
+                  </p>
+                ) : community === null ? (
+                  <p>{copy("正在读取社区…")}</p>
+                ) : community.filter((post) => post.authorId !== user.id).length ? (
+                  <div className="fg-community-list">
+                    {community
+                      .filter((post) => post.authorId !== user.id)
+                      .map((post) => (
+                        <article className="fg-community-card" key={post.id}>
+                          <header className="fg-community-meta">
+                            <span className="fg-community-avatar" aria-hidden="true">
+                              {post.avatarUrl ? (
+                                <img src={post.avatarUrl} alt="" />
+                              ) : (
+                                post.authorName.slice(0, 1)
+                              )}
+                            </span>
+                            <div>
+                              <strong>{post.authorName}</strong>
+                              <small>
+                                {post.destination}
+                                {post.travelDate && " · " + post.travelDate}
+                              </small>
+                            </div>
+                            <span className="fg-community-tag">
+                              {communityTag(post, copy)}
+                            </span>
+                          </header>
+                          <h3>{post.title}</h3>
+                          <p>{post.description}</p>
+                        </article>
+                      ))}
+                  </div>
+                ) : (
+                  <p>{copy("社区还没有帖子。")}</p>
                 )}
               </section>
             </>

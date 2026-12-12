@@ -107,6 +107,11 @@ public class SocialController {
         return ApiResponse.success(buddies.mine(userId(auth)));
     }
 
+    @GetMapping("/buddy/feed")
+    public ApiResponse<List<BuddyFeedResponse>> buddyFeed(Authentication auth) {
+        return ApiResponse.success(buddies.feed());
+    }
+
     @PostMapping("/buddy")
     public ApiResponse<BuddyPostResponse> createBuddyPost(Authentication auth,
                                                            @Valid @RequestBody BuddyPostRequest request) {
