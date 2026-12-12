@@ -1,6 +1,7 @@
 import { http, unwrap } from "./http";
 import type {
   ApiResponse,
+  BuddyFeedPost,
   BuddyPost,
   PublicProfile,
   Trip,
@@ -71,6 +72,10 @@ export const socialApi = {
     ),
   buddyPosts: () =>
     unwrap<BuddyPost[]>(http.get<ApiResponse<BuddyPost[]>>("/buddy/mine")),
+  buddyFeed: () =>
+    unwrap<BuddyFeedPost[]>(
+      http.get<ApiResponse<BuddyFeedPost[]>>("/buddy/feed"),
+    ),
   createBuddyPost: (
     input: Pick<
       BuddyPost,

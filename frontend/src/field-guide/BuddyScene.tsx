@@ -1,13 +1,25 @@
 import { useFieldCopy } from "./copy";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { socialApi } from "../api/social";
 import { UserSearch } from "../components/UserSearch";
-import type { BuddyPost } from "../types";
+import type { BuddyFeedPost, BuddyPost } from "../types";
 import { useAuthStore } from "../store/authStore";
 import { useMotion } from "./useMotion";
 import { localSignature } from "./Portrait";
 import voices from "./voices.json";
+
+function communityTag(post: BuddyFeedPost, copy: (text: string) => string) {
+  const text = `${post.title} ${post.description}`;
+  if (/拼车|找|缺|同行|搭子|伴|join|companion|buddy/i.test(text)) {
+    return copy("找旅伴");
+  }
+  if (/咖啡|美食|测评|餐厅|小吃|food|coffee|review/i.test(text)) {
+    return copy("美食测评");
+  }
+  return copy("景点分享");
+}
 
 export function Messenger() {
   const copy = useFieldCopy();
@@ -183,6 +195,9 @@ export function BuddyBoard({ showPet }: { showPet: boolean }) {
     [reload, setReload] = useState(0),
     [err, setErr] = useState(""),
     [postError, setPostError] = useState("");
+  const [community, setCommunity] = useState<BuddyFeedPost[] | null>(null),
+    [communityError, setCommunityError] = useState(""),
+    [selectedPost, setSelectedPost] = useState<BuddyFeedPost | null>(null);
   const [draft, setDraft] = useState({ ...ideas[0], date: "" }),
     [busy, setBusy] = useState(false),
     [share, setShare] = useState(false),
@@ -204,6 +219,30 @@ export function BuddyBoard({ showPet }: { showPet: boolean }) {
       active = false;
     };
   }, [reload, user.id]);
+
+  useEffect(() => {
+    let active = true;
+    setCommunityError("");
+    void socialApi
+      .buddyFeed()
+      .then((posts) => {
+        if (active) setCommunity(posts);
+      })
+      .catch((e) => {
+        if (active) setCommunityError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reload, user.id]);
+  useEffect(() => {
+    if (!selectedPost) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setSelectedPost(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedPost]);
   function start() {
     setDraft({ ...ideas[choice], date: "" });
     setForm(true);
@@ -417,6 +456,122 @@ export function BuddyBoard({ showPet }: { showPet: boolean }) {
                   <p>{copy("还没有发出邀约。可以从上面的一张同行签开始。")}</p>
                 )}
               </section>
+              <section className="fg-community" aria-labelledby="fg-community-title">
+                <div className="fg-community-heading">
+                  <div>
+                    <h2 id="fg-community-title">{copy("社区")}</h2>
+                    <p>{copy("来自其他旅人的分享")}</p>
+                  </div>
+                </div>
+                {communityError ? (
+                  <p role="alert">
+                    {communityError}{" "}
+                    <button
+                      className="fg-text"
+                      type="button"
+                      onClick={() => setReload((r) => r + 1)}
+                    >
+                      {copy("重试")}
+                    </button>
+                  </p>
+                ) : community === null ? (
+                  <p>{copy("正在读取社区…")}</p>
+                ) : community.filter((post) => post.authorId !== user.id).length ? (
+                  <div className="fg-community-list">
+                    {community
+                      .filter((post) => post.authorId !== user.id)
+                      .map((post) => (
+                        <button
+                          type="button"
+                          className="fg-community-card"
+                          key={post.id}
+                          onClick={() => setSelectedPost(post)}
+                        >
+                          <header className="fg-community-meta">
+                            <span className="fg-community-avatar" aria-hidden="true">
+                              {post.avatarUrl ? (
+                                <img src={post.avatarUrl} alt="" />
+                              ) : (
+                                post.authorName.slice(0, 1)
+                              )}
+                            </span>
+                            <div>
+                              <strong>{post.authorName}</strong>
+                              <small>
+                                {post.destination}
+                                {post.travelDate && " · " + post.travelDate}
+                              </small>
+                            </div>
+                            <span className="fg-community-tag">
+                              {communityTag(post, copy)}
+                            </span>
+                          </header>
+                          <h3>{post.title}</h3>
+                          <p>{post.description}</p>
+                        </button>
+                      ))}
+                  </div>
+                ) : (
+                  <p>{copy("社区还没有帖子。")}</p>
+                )}
+              </section>
+              {selectedPost && (
+                <div
+                  className="fg-community-dialog"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="fg-community-detail-title"
+                >
+                  <button
+                    type="button"
+                    className="fg-community-backdrop"
+                    aria-label={copy("关闭")}
+                    onClick={() => setSelectedPost(null)}
+                  />
+                  <article className="fg-community-detail">
+                    <header className="fg-community-meta">
+                      <span className="fg-community-avatar" aria-hidden="true">
+                        {selectedPost.avatarUrl ? (
+                          <img src={selectedPost.avatarUrl} alt="" />
+                        ) : (
+                          selectedPost.authorName.slice(0, 1)
+                        )}
+                      </span>
+                      <div>
+                        <strong>{selectedPost.authorName}</strong>
+                        <small>{selectedPost.destination}</small>
+                      </div>
+                      <span className="fg-community-tag">
+                        {communityTag(selectedPost, copy)}
+                      </span>
+                    </header>
+                    <h2 id="fg-community-detail-title">{selectedPost.title}</h2>
+                    <p className="fg-community-detail-meta">
+                      {selectedPost.destination}
+                      {selectedPost.travelDate && " · " + selectedPost.travelDate}
+                    </p>
+                    <p className="fg-community-detail-body">
+                      {selectedPost.description}
+                    </p>
+                    <div className="fg-community-detail-actions">
+                      <Link
+                        className="button button-primary"
+                        to={`/users/${selectedPost.authorId}`}
+                        onClick={() => setSelectedPost(null)}
+                      >
+                        {copy("查看主页")}
+                      </Link>
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        onClick={() => setSelectedPost(null)}
+                      >
+                        {copy("关闭")}
+                      </button>
+                    </div>
+                  </article>
+                </div>
+              )}
             </>
           )}
         </div>
