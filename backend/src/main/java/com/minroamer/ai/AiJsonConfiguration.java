@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
 import com.fasterxml.jackson.databind.type.LogicalType;
 import com.minroamer.ai.dto.ChatRequest;
 import com.minroamer.ai.dto.ItineraryRequest;
+import com.minroamer.ai.dto.RoutePlanRequest;
 import java.util.List;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -37,6 +38,8 @@ class AiJsonConfiguration implements WebMvcConfigurer {
                 jsonConverter.registerObjectMappersForType(ItineraryRequest.class,
                     mappers -> mappers.put(MediaType.APPLICATION_JSON, strict));
                 jsonConverter.registerObjectMappersForType(ChatRequest.class,
+                    mappers -> mappers.put(MediaType.APPLICATION_JSON, strict));
+                jsonConverter.registerObjectMappersForType(RoutePlanRequest.class,
                     mappers -> mappers.put(MediaType.APPLICATION_JSON, strict));
             }
         }

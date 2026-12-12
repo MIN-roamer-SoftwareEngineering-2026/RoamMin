@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,12 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TripPlaceService {
     // Keep these IDs aligned with frontend/src/data/destinations.ts.
-    private static final Set<String> DESTINATION_IDS = Set.of(
-        "sanfang-qixiang", "yantaishan", "gushan", "pingtan-island",
-        "shangxiahang", "west-lake-park", "fudao", "mawei-shipyard",
-        "min-river-waterfront", "fzu-qishan"
-    );
-
     private final TripRepository trips;
     private final TripMemberRepository members;
     private final TripPlaceRepository places;
@@ -53,7 +46,7 @@ public class TripPlaceService {
     @Transactional
     public Place create(Long userId, Long tripId, CreateRequest request) {
         Trip trip = requireOwner(userId, tripId);
-        if (!DESTINATION_IDS.contains(request.destinationId())) {
+        if (!DestinationCatalog.contains(request.destinationId())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown destination ID");
         }
 

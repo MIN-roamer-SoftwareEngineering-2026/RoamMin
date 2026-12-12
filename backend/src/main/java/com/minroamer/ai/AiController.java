@@ -3,6 +3,8 @@ package com.minroamer.ai;
 import com.minroamer.ai.dto.ChatRequest;
 import com.minroamer.ai.dto.ItineraryDraft;
 import com.minroamer.ai.dto.ItineraryRequest;
+import com.minroamer.ai.dto.RoutePlan;
+import com.minroamer.ai.dto.RoutePlanRequest;
 import com.minroamer.api.ApiResponse;
 import com.minroamer.security.JwtService.Session;
 import jakarta.validation.Valid;
@@ -24,6 +26,11 @@ class AiController {
     @PostMapping("/generate-itinerary")
     ApiResponse<ItineraryDraft> generate(Authentication auth, @Valid @RequestBody ItineraryRequest request) {
         return ApiResponse.success(service.generate((Long) auth.getPrincipal(), request));
+    }
+
+    @PostMapping("/plan-trip")
+    ApiResponse<RoutePlan> planTrip(Authentication auth, @Valid @RequestBody RoutePlanRequest request) {
+        return ApiResponse.success(service.planTrip((Long) auth.getPrincipal(), request));
     }
 
     @PostMapping("/chat")
