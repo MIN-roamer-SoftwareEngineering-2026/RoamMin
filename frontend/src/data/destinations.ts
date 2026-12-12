@@ -561,6 +561,70 @@ export const DESTINATION_SAMPLES: Destination[] = [
 
     heat: 86,
   },
+
+{
+  id: "fzu-qishan",
+  name: {
+    zh: "福州大学（旗山校区）",
+    en: "Fuzhou University (Qishan Campus)",
+  },
+  category: "urban",
+  district: { zh: "闽侯县", en: "Minhou" },
+
+  address: {
+    zh: "福州市闽侯县福州大学城乌龙江北大道 2 号",
+    en: "2 Wulongjiang North Avenue, University Town, Minhou County, Fuzhou",
+  },
+
+  summary: {
+    zh: "福州大学旗山校区位于福州大学城，背靠旗山、临近乌龙江，是福州大学的主校区。校园面积开阔，湖泊、草坪与林荫道串联起教学楼和图书馆，适合在城市行程之外安排半天，感受大学城的学术氛围与绿色校园风光。",
+    en: "The Qishan Campus is Fuzhou University's main campus in Fuzhou University Town, set between Qishan Mountain and the Wulong River. Lakes, lawns and tree-lined avenues link its teaching buildings and library, making it a calm half-day stop to experience the university town away from the city centre.",
+  },
+
+  highlights: [
+    {
+      zh: "校园湖泊与大片绿地相连，沿湖步道和林荫道适合散步、骑行与拍摄校园风景",
+      en: "Campus lakes and wide green spaces are linked by waterside paths and shaded avenues, good for walking, cycling and photos",
+    },
+    {
+      zh: "图书馆、教学楼群与学生生活区规模较大，可以体验福州大学城的学术与青年氛围",
+      en: "The library, teaching complexes and student quarters give a sense of academic and student life in the university town",
+    },
+    {
+      zh: "地铁 2 号线设有福州大学站，从市区乘地铁即可到达，方便与城区景点串联",
+      en: "Metro Line 2 stops at Fuzhou University Station, so the campus is easy to combine with sights in the city centre",
+    },
+  ],
+
+  tags: [
+    { zh: "大学校园", en: "University campus" },
+    { zh: "湖景绿地", en: "Lakes and lawns" },
+    { zh: "大学城", en: "University town" },
+  ],
+
+  ticket: {
+    zh: "免费，校外访客需遵守学校访客管理规定",
+    en: "Free; visitors must follow the university's visitor rules",
+  },
+
+  duration: {
+    zh: "1.5–2 小时",
+    en: "1.5–2 hours",
+  },
+
+  hours: {
+    zh: "校园对外开放安排以福州大学公告为准，部分时段可能需要预约",
+    en: "Visitor access follows Fuzhou University notices; booking may be required at some times",
+  },
+
+  bestSeason: {
+    zh: "春、秋",
+    en: "Spring and autumn",
+  },
+
+  coords: { lat: 26.0614, lng: 119.1933 },
+  heat: 62,
+},
 ];
 
 export const CATEGORY_ORDER: DestinationCategory[] = [

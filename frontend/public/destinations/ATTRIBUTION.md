@@ -14,3 +14,4 @@ Each image keeps its original licence; follow the file page link for the full te
 | `west-lake-park` | File:20181005福州西湖夕阳西下 02.jpg | Cyclohexane233 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:20181005%E7%A6%8F%E5%B7%9E%E8%A5%BF%E6%B9%96%E5%A4%95%E9%98%B3%E8%A5%BF%E4%B8%8B_02.jpg |
 | `fudao` | File:金牛山公园后山小路 - Trail in Jinniushan Park - 2011.01 - panoramio.jpg | rheins | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:%E9%87%91%E7%89%9B%E5%B1%B1%E5%85%AC%E5%9B%AD%E5%90%8E%E5%B1%B1%E5%B0%8F%E8%B7%AF_-_Trail_in_Jinniushan_Park_-_2011.01_-_panoramio.jpg |
 | `mawei-shipyard` | File:201508 Fuzhou–Mawei Railway.jpg | MNXANL | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:201508_Fuzhou%E2%80%93Mawei_Railway.jpg |
+| `fzu-qishan` | File:Artificial Lake in Fuzhou University.jpg | FradonStar | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Artificial_Lake_in_Fuzhou_University.jpg |

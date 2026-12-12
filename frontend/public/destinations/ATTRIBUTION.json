@@ -88,5 +88,15 @@
     "query": "Mawei Fuzhou",
     "file": "mawei.jpg",
     "bytes": 539235
+  },
+  {
+    "title": "File:Artificial Lake in Fuzhou University.jpg",
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Artificial_Lake_in_Fuzhou_University.jpg/1280px-Artificial_Lake_in_Fuzhou_University.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Artificial_Lake_in_Fuzhou_University.jpg",
+    "artist": "<a href=\"//commons.wikimedia.org/wiki/User:FradonStar\" title=\"User:FradonStar\">FradonStar</a>",
+    "license": "CC BY-SA 4.0",
+    "query": "Fuzhou University Qishan",
+    "file": "fzu-qishan.jpg",
+    "bytes": 234136
   }
 ]

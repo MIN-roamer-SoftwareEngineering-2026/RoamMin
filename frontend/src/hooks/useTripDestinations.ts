@@ -22,6 +22,7 @@ const shortNames: Record<string, string[]> = {
   fudao: ["福道"],
   "mawei-shipyard": ["马尾船政", "船政文化城"],
   "min-river-waterfront": ["闽江之心", "闽江滨江步道"],
+  "fzu-qishan": ["福州大学", "福大", "福州大学旗山校区", "旗山校区", "Fuzhou University"],
 };
 function findDestination(trip: Trip, places: Destination[]) {
   const name = normalize(trip.destination);

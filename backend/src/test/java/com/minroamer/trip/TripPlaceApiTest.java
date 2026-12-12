@@ -132,6 +132,11 @@ class TripPlaceApiTest {
     }
 
     @Test
+    void acceptsFuzhouUniversityQishanCampus() throws Exception {
+        addPlace("fzu-qishan", 0, 0);
+    }
+
+    @Test
     void unknownDestinationReturnsReadableBadRequest() throws Exception {
         mvc.perform(post(placesPath).header("Authorization", owner)
                 .contentType(MediaType.APPLICATION_JSON)
