@@ -8,4 +8,5 @@ export const photoIndex: Record<string, number> = {
   fudao: 5,
   "mawei-shipyard": 8,
   "min-river-waterfront": 10,
+  "fzu-qishan": 9,
 };

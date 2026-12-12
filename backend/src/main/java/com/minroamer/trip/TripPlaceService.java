@@ -20,7 +20,7 @@ public class TripPlaceService {
     private static final Set<String> DESTINATION_IDS = Set.of(
         "sanfang-qixiang", "yantaishan", "gushan", "pingtan-island",
         "shangxiahang", "west-lake-park", "fudao", "mawei-shipyard",
-        "min-river-waterfront"
+        "min-river-waterfront", "fzu-qishan"
     );
 
     private final TripRepository trips;
