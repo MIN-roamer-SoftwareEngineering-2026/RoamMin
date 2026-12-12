@@ -1128,3 +1128,30 @@
 .trip-showcase-body.is-single .trip-showcase-state {
   min-height: 96px;
 }
+
+/* Bus and subway rides of a public transport leg: line number, then stops. */
+.trip-route-leg-rides {
+  display: grid;
+  flex-basis: 100%;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.trip-route-leg-rides li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.trip-route-leg-rides strong {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pin-color) 14%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}

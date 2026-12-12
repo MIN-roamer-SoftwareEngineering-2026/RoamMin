@@ -2,7 +2,8 @@ import gcoord from "gcoord";
 import type { ApiResponse } from "../types";
 import { http, unwrap } from "./http";
 
-export type TravelMode = "walking" | "driving" | "cycling" | "transit";
+export type TravelMode =
+  "walking" | "driving" | "cycling" | "transit" | "subway";
 
 export interface RoutingStop {
   lat: number;
@@ -21,12 +22,33 @@ interface RouteLegResponse {
   durationSeconds: number;
   coordinateSystem: "GCJ-02" | "WGS84";
   coordinates: Array<[lng: number, lat: number]>;
+  segments?: Array<{
+    kind: "walk" | "bus" | "subway";
+    line: string | null;
+    from: string | null;
+    to: string | null;
+    stops: number;
+  }>;
+  preview?: boolean;
+}
+
+/** One bus or subway ride of a public transport leg, e.g. 52路 from 南门兜. */
+export interface TransitRide {
+  kind: "bus" | "subway";
+  line: string;
+  from: string | null;
+  to: string | null;
+  stops: number;
 }
 
 export interface RouteLeg {
   distanceMeters: number;
   durationSeconds: number;
   positions: Array<[lat: number, lng: number]>;
+  /** Rides with a line name; empty for walking, driving, cycling and previews. */
+  rides: TransitRide[];
+  /** True when public transport only borrowed a road geometry and an estimate. */
+  preview: boolean;
 }
 
 export async function requestRouteLeg(
@@ -71,5 +93,19 @@ export async function requestRouteLeg(
     distanceMeters: route.distanceMeters,
     durationSeconds: route.durationSeconds,
     positions,
+    rides: (route.segments ?? []).flatMap((segment): TransitRide[] =>
+      (segment.kind === "bus" || segment.kind === "subway") && segment.line
+        ? [
+            {
+              kind: segment.kind,
+              line: segment.line,
+              from: segment.from,
+              to: segment.to,
+              stops: segment.stops,
+            },
+          ]
+        : [],
+    ),
+    preview: route.preview === true,
   };
 }
