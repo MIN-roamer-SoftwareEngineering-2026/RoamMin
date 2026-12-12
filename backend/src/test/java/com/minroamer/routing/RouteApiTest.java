@@ -41,6 +41,21 @@ class RouteApiTest {
     }
 
     @Test
+    void subwayModeIsAcceptedAndNeedsAProvider() throws Exception {
+        mvc.perform(post("/api/v1/routes")
+                .header("Authorization", register("subwayuser"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"dayIndex":0,"mode":"subway","stops":[
+                      {"lat":26.0806,"lng":119.2978},
+                      {"lat":26.0567,"lng":119.3111}
+                    ]}
+                    """))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.code").value(503));
+    }
+
+    @Test
     void routeRequestRequiresAtLeastTwoValidStops() throws Exception {
         mvc.perform(post("/api/v1/routes")
                 .header("Authorization", register("invalidrouteuser"))
