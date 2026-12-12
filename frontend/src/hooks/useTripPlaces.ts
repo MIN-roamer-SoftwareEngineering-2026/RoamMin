@@ -26,6 +26,25 @@ export interface TripPlacesController {
   reload: () => void;
 }
 
+/**
+ * Writes a whole plan into a trip that has no stops yet, e.g. a freshly
+ * created trip saved from the AI route planner. `days[d]` lists destination
+ * IDs in visiting order for day index `d`. Writes run one at a time so the
+ * per-day `sortOrder` stays 0..n-1.
+ */
+export async function seedTripPlaces(tripId: number, days: string[][]) {
+  for (let dayIndex = 0; dayIndex < days.length; dayIndex += 1) {
+    const stops = days[dayIndex];
+    for (let sortOrder = 0; sortOrder < stops.length; sortOrder += 1) {
+      await socialApi.addTripPlace(tripId, {
+        destinationId: stops[sortOrder],
+        dayIndex,
+        sortOrder,
+      });
+    }
+  }
+}
+
 export function useTripPlaces(tripId: number | null): TripPlacesController {
   const [days, setDays] = useState<TripPlaceDay[]>([]);
   const [loading, setLoading] = useState(tripId !== null);

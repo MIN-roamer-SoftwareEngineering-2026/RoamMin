@@ -460,3 +460,141 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- route planner ---------- */
+
+.ai-route-scope {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ai-route-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ai-route-head h2 {
+  margin: 0;
+}
+
+.ai-route-head .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+}
+
+.ai-route-result {
+  display: grid;
+  gap: 16px;
+}
+
+.ai-route-days,
+.ai-route-stops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-route-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.ai-route-days > li {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--pin-color, var(--accent));
+  border-radius: 14px;
+  background: var(--soft-surface, transparent);
+}
+
+.ai-route-days h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.ai-route-days h3 small {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ai-route-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pin-color, var(--accent));
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ai-route-stop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-route-stop:hover,
+.ai-route-stop[aria-pressed="true"] {
+  border-color: var(--pin-color, var(--accent));
+}
+
+.ai-route-stop strong,
+.ai-route-stop small {
+  display: block;
+}
+
+.ai-route-stop small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ai-route-number {
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pin-color, var(--accent));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ai-route-leg {
+  margin: 0 0 0 18px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px dashed var(--pin-color, var(--accent));
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ai-route-result .trip-map {
+  height: 420px;
+}

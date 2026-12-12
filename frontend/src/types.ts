@@ -114,6 +114,24 @@ export interface ItineraryDraft {
   suggestions: string[];
 }
 
+export interface RoutePlanRequest {
+  days: number;
+  preferences?: string[];
+  requirements?: string;
+  language: AiLanguage;
+}
+
+/** An AI route plan; every stop is an ID from DESTINATION_SAMPLES. */
+export interface RoutePlan {
+  days: number;
+  dailyPlan: {
+    day: number;
+    title: string;
+    stops: { destinationId: string; reason: string }[];
+  }[];
+  suggestions: string[];
+}
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
