@@ -89,6 +89,7 @@ export function useTripPlaces(tripId: number | null): TripPlacesController {
           dayIndex,
           sortOrder: nextOrder,
         });
+        loadGenerationRef.current += 1;
         // Commit the persisted row immediately so the route list and map do
         // not wait for a separate async reload before rendering the new stop.
         setDays((current) => {
@@ -105,6 +106,8 @@ export function useTripPlaces(tripId: number | null): TripPlacesController {
             (left, right) => left.dayIndex - right.dayIndex,
           );
         });
+        setFailed(false);
+        setLoading(false);
         return true;
       } catch {
         return false;
@@ -112,7 +115,7 @@ export function useTripPlaces(tripId: number | null): TripPlacesController {
         setBusy(false);
       }
     },
-    [tripId, reload],
+    [tripId],
   );
 
   const moveTo = useCallback(
