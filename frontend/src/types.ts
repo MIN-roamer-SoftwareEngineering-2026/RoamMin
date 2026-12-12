@@ -78,6 +78,11 @@ export interface BuddyPost {
   createdAt: string;
 }
 
+export interface BuddyFeedPost extends BuddyPost {
+  authorName: string;
+  avatarUrl: string | null;
+}
+
 export interface PublicProfile {
   id: number;
   username: string;
