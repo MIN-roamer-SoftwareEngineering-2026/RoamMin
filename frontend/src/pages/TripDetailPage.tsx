@@ -4,7 +4,6 @@ import {
   Suspense,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -20,29 +19,18 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { socialApi } from "../api/social";
-import {
-  requestRouteLeg,
-  type RouteLeg,
-  type TravelMode,
-} from "../api/routing";
 import { TripRouteLeg, TripRouteModeLegend } from "../components/TripRouteLeg";
 import { tripDayColor } from "../components/trip-map-palette";
 import {
   createTripRouteLeg,
-  isTripRouteMode,
   tripRouteLegId,
-  type TripRouteMode,
 } from "../components/trip-route-legs";
-import type {
-  TripMapCandidate,
-  TripMapDay,
-  TripMapPoint,
-  TripMapRoute,
-} from "../components/TripMap";
+import type { TripMapCandidate } from "../components/TripMap";
 import { UserAvatar } from "../components/UserAvatar";
 import { DESTINATION_SAMPLES } from "../data/destinations";
-import { distanceKm, formatDistance } from "../data/distance";
+import { formatDistance } from "../data/distance";
 import { useTripPlaces } from "../hooks/useTripPlaces";
+import { useTripRoute } from "../hooks/useTripRoute";
 import { useAuthStore } from "../store/authStore";
 import type { Trip, TripMember, TripPlaceDay } from "../types";
 import TripExpensePanel from "./TripExpensePanel";
@@ -265,45 +253,6 @@ function TripPlaceCount({ days }: { days: TripPlaceDay[] }) {
   return <span className="trip-count">{t("tripPlaceCount", { count })}</span>;
 }
 
-interface RouteRow {
-  placeId: number;
-  order: number;
-  name: string;
-  district: string | null;
-  coords: { lat: number; lng: number } | null;
-}
-
-interface RouteDay {
-  dayIndex: number;
-  rows: RouteRow[];
-  /** Straight-line total for the day, null when fewer than two stops have coordinates. */
-  km: number | null;
-}
-
-interface RoutingLeg {
-  cacheKey: string;
-  legId: string;
-  dayIndex: number;
-  mode: TravelMode;
-  uiMode: TripRouteMode;
-  km: number;
-  minutes: number;
-  stops: [{ lat: number; lng: number }, { lat: number; lng: number }];
-}
-
-const legModeLabels = {
-  walk: "tripRouteWalk",
-  bike: "tripRouteBike",
-  transit: "tripRouteTransit",
-  drive: "tripRouteDrive",
-} as const;
-
-const routingModeByLegMode: Record<TripRouteMode, TravelMode> = {
-  walk: "walking",
-  bike: "cycling",
-  transit: "transit",
-  drive: "driving",
-};
 /**
  * Read-only route panel: the day list and the map share one selection, so a
  * marker click highlights its row and a row click pans to its marker.
@@ -331,38 +280,16 @@ function TripPlacesPanel({
   const [addDayIndex, setAddDayIndex] = useState(0);
   // null = follow the first day that has stops; "all" = city overview.
   const [focusChoice, setFocusChoice] = useState<number | "all" | null>(null);
-  const legModeKey = `roammin:trip:${trip.id}:leg-modes`;
-  const [legModes, setLegModes] = useState<Record<string, TripRouteMode>>(
-    () => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(legModeKey) ?? "{}");
-        return Object.fromEntries(
-          Object.entries(saved ?? {}).filter(
-            (entry): entry is [string, TripRouteMode] =>
-              isTripRouteMode(entry[1]),
-          ),
-        );
-      } catch {
-        return {};
-      }
-    },
-  );
-  const routeCacheRef = useRef(new Map<string, RouteLeg>());
-  const [routeResults, setRouteResults] = useState<Record<string, RouteLeg>>(
-    {},
-  );
-
-  function changeLegMode(legId: string, mode: TripRouteMode) {
-    const next = { ...legModes, [legId]: mode };
-    setLegModes(next);
-    try {
-      localStorage.setItem(legModeKey, JSON.stringify(next));
-    } catch {
-      // Keep the selection for this view if storage is unavailable.
-    }
-  }
-
   const { days, failed, busy } = places;
+  const {
+    legModes,
+    changeLegMode,
+    routeDays,
+    legSummaries,
+    mapRoutes,
+    mapDays,
+    dayTotals,
+  } = useTripRoute(trip.id, days);
   const canEditMap = editable && !busy && !failed;
   const occupiedDestinationIds = useMemo(
     () =>
@@ -498,118 +425,6 @@ function TripPlacesPanel({
       </form>
     ) : null;
 
-  const routeDays = useMemo<RouteDay[]>(() => {
-    const samples = new Map(DESTINATION_SAMPLES.map((item) => [item.id, item]));
-    return days
-      .map((day) => {
-        const rows = [...day.places]
-          .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
-          .map((place, index): RouteRow => {
-            const sample = samples.get(place.destinationId);
-            return {
-              placeId: place.id,
-              order: index + 1,
-              name: sample ? sample.name[language] : place.destinationId,
-              district: sample ? sample.district[language] : null,
-              coords: sample ? sample.coords : null,
-            };
-          });
-        let km: number | null = null;
-        for (let index = 1; index < rows.length; index += 1) {
-          const from = rows[index - 1].coords;
-          const to = rows[index].coords;
-          if (from && to) km = (km ?? 0) + distanceKm(from, to);
-        }
-        return { dayIndex: day.dayIndex, rows, km };
-      })
-      .filter((day) => day.rows.length > 0)
-      .sort((a, b) => a.dayIndex - b.dayIndex);
-  }, [days, language]);
-
-  const routingLegs = useMemo<RoutingLeg[]>(() => {
-    const legs: RoutingLeg[] = [];
-    for (const day of routeDays) {
-      for (let index = 1; index < day.rows.length; index += 1) {
-        const from = day.rows[index - 1];
-        const to = day.rows[index];
-        if (!from.coords || !to.coords) continue;
-        const leg = createTripRouteLeg(
-          day.dayIndex,
-          { placeId: from.placeId, coords: from.coords },
-          { placeId: to.placeId, coords: to.coords },
-          legModes,
-        );
-        const mode = routingModeByLegMode[leg.mode];
-        legs.push({
-          cacheKey: `${trip.id}:${leg.id}:${mode}:${from.coords.lat}:${from.coords.lng}:${to.coords.lat}:${to.coords.lng}`,
-          legId: leg.id,
-          dayIndex: day.dayIndex,
-          mode,
-          uiMode: leg.mode,
-          km: leg.km,
-          minutes: leg.minutes,
-          stops: [from.coords, to.coords],
-        });
-      }
-    }
-    return legs;
-  }, [legModes, routeDays, trip.id]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    for (const leg of routingLegs) {
-      if (leg.mode === "transit" || routeCacheRef.current.has(leg.cacheKey))
-        continue;
-      void requestRouteLeg(
-        { dayIndex: leg.dayIndex, mode: leg.mode, stops: leg.stops },
-        controller.signal,
-      )
-        .then((result) => {
-          if (controller.signal.aborted) return;
-          routeCacheRef.current.set(leg.cacheKey, result);
-          setRouteResults((previous) => ({
-            ...previous,
-            [leg.cacheKey]: result,
-          }));
-        })
-        .catch(() => {
-          // Estimates and the curved preview remain available on failure.
-        });
-    }
-    return () => controller.abort();
-  }, [routingLegs]);
-
-  const legSummaries = useMemo(
-    () =>
-      new Map(
-        routingLegs.map((leg) => {
-          const resolved = routeResults[leg.cacheKey];
-          const km = resolved ? resolved.distanceMeters / 1000 : leg.km;
-          const minutes = resolved
-            ? Math.ceil(resolved.durationSeconds / 60)
-            : leg.minutes;
-          return [leg.legId, { leg, resolved, km, minutes }] as const;
-        }),
-      ),
-    [routingLegs, routeResults],
-  );
-
-  const mapRoutes = useMemo<TripMapRoute[]>(
-    () =>
-      [...legSummaries.values()].map(({ leg, resolved, km, minutes }) => ({
-        dayIndex: leg.dayIndex,
-        legId: leg.legId,
-        mode: leg.uiMode,
-        coordinates: resolved?.positions ?? [],
-        caption: t("tripMapLegCaption", {
-          mode: t(legModeLabels[leg.uiMode]),
-          km: formatDistance(km),
-          minutes,
-        }),
-      })),
-    [legSummaries, t],
-  );
-
   const focusDayIndex =
     focusChoice === "all"
       ? null
@@ -657,28 +472,6 @@ function TripPlacesPanel({
         </button>
       ))}
     </div>
-  );
-
-  const mapDays = useMemo<TripMapDay[]>(
-    () =>
-      routeDays
-        .map((day) => {
-          const points: TripMapPoint[] = [];
-          for (const row of day.rows) {
-            if (!row.coords) continue;
-            points.push({
-              placeId: row.placeId,
-              dayIndex: day.dayIndex,
-              order: row.order,
-              label: row.name,
-              lat: row.coords.lat,
-              lng: row.coords.lng,
-            });
-          }
-          return { dayIndex: day.dayIndex, points };
-        })
-        .filter((day) => day.points.length > 0),
-    [routeDays],
   );
 
   const mapCandidates = useMemo<TripMapCandidate[]>(
@@ -752,19 +545,6 @@ function TripPlacesPanel({
         </button>
       </div>
     ) : null;
-  function dayTotals(dayIndex: number) {
-    let km = 0;
-    let minutes = 0;
-    let legs = 0;
-    for (const item of legSummaries.values()) {
-      if (item.leg.dayIndex !== dayIndex) continue;
-      km += item.km;
-      minutes += item.minutes;
-      legs += 1;
-    }
-    return legs === 0 ? null : { km, minutes };
-  }
-
   return (
     <div className="trip-places-layout">
       <div className="trip-route-panel">
