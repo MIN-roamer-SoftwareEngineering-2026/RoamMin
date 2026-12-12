@@ -30,13 +30,16 @@ public class RouteController {
     private final RestClient osrm;
     private final String apiKey;
     private final boolean osrmEnabled;
+    private final String transitCity;
 
     public RouteController(
         @Value("${app.amap.api-key:}") String apiKey,
         @Value("${app.routing.osrm.enabled:true}") boolean osrmEnabled,
-        @Value("${app.routing.osrm.base-url:https://router.project-osrm.org}") String osrmBaseUrl
+        @Value("${app.routing.osrm.base-url:https://router.project-osrm.org}") String osrmBaseUrl,
+        @Value("${app.amap.transit-city:0591}") String transitCity
     ) {
         this.apiKey = apiKey;
+        this.transitCity = transitCity;
         this.osrmEnabled = osrmEnabled;
         SimpleClientHttpRequestFactory requests = new SimpleClientHttpRequestFactory();
         requests.setConnectTimeout(Duration.ofSeconds(3));
@@ -56,8 +59,8 @@ public class RouteController {
 
     @PostMapping
     public ApiResponse<RouteResult> route(@Valid @RequestBody RouteRequest request) {
-        if (request.mode() == TravelMode.transit) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Transit routing is not configured");
+        if (request.mode().isPublicTransport() && !apiKey.isBlank()) {
+            return transitRoute(request);
         }
         if (apiKey.isBlank()) {
             if (!osrmEnabled) {
@@ -66,25 +69,8 @@ public class RouteController {
             return osrmRoute(request);
         }
 
-        Stop from = request.stops().get(0);
-        Stop to = request.stops().get(1);
-
         try {
-            JsonNode conversion = amap.get()
-                .uri(uri -> uri.path("/v3/assistant/coordinate/convert")
-                    .queryParam("locations", "{locations}")
-                    .queryParam("coordsys", "gps")
-                    .queryParam("key", apiKey)
-                    .build(format(from) + "|" + format(to)))
-                .retrieve()
-                .body(JsonNode.class);
-            requireSuccess(conversion);
-
-            String[] locations = conversion.path("locations").asText().split("[;|]");
-            if (locations.length != 2 || locations[0].isBlank() || locations[1].isBlank()) {
-                throw invalidRoute();
-            }
-
+            String[] locations = toAmapLocations(request);
             JsonNode result = amap.get()
                 .uri(uri -> uri.path("/v5/direction/{mode}")
                     .queryParam("origin", locations[0])
@@ -109,11 +95,67 @@ public class RouteController {
             }
 
             return ApiResponse.success(new RouteResult(
-                request.dayIndex(), distanceMeters, durationSeconds, "GCJ-02", coordinates
+                request.dayIndex(), distanceMeters, durationSeconds, "GCJ-02", coordinates, List.of(), false
             ));
         } catch (RestClientException | NumberFormatException exception) {
             throw invalidRoute();
         }
+    }
+
+    private ApiResponse<RouteResult> transitRoute(RouteRequest request) {
+        try {
+            String[] locations = toAmapLocations(request);
+            // Strategy 5 avoids the subway so 公交 really means buses; 7 prefers the subway.
+            String strategy = request.mode() == TravelMode.subway ? "7" : "5";
+            JsonNode result = amap.get()
+                .uri(uri -> uri.path("/v5/direction/transit/integrated")
+                    .queryParam("origin", locations[0])
+                    .queryParam("destination", locations[1])
+                    .queryParam("city1", transitCity)
+                    .queryParam("city2", transitCity)
+                    .queryParam("strategy", strategy)
+                    .queryParam("show_fields", "cost,polyline")
+                    .queryParam("key", apiKey)
+                    .build())
+                .retrieve()
+                .body(JsonNode.class);
+            requireSuccess(result);
+
+            JsonNode transit = result.path("route").path("transits").path(0);
+            if (transit.isMissingNode()) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "No public transport found for this leg");
+            }
+            AmapTransitPlan plan = AmapTransitPlan.parse(transit);
+            if (plan.distanceMeters() < 0 || plan.durationSeconds() < 0 || plan.coordinates().size() < 2) {
+                throw invalidRoute();
+            }
+            return ApiResponse.success(new RouteResult(
+                request.dayIndex(), plan.distanceMeters(), plan.durationSeconds(), "GCJ-02",
+                plan.coordinates(), plan.segments(), false
+            ));
+        } catch (RestClientException | NumberFormatException exception) {
+            throw invalidRoute();
+        }
+    }
+
+    private String[] toAmapLocations(RouteRequest request) {
+        Stop from = request.stops().get(0);
+        Stop to = request.stops().get(1);
+        JsonNode conversion = amap.get()
+            .uri(uri -> uri.path("/v3/assistant/coordinate/convert")
+                .queryParam("locations", "{locations}")
+                .queryParam("coordsys", "gps")
+                .queryParam("key", apiKey)
+                .build(format(from) + "|" + format(to)))
+            .retrieve()
+            .body(JsonNode.class);
+        requireSuccess(conversion);
+
+        String[] locations = conversion.path("locations").asText().split("[;|]");
+        if (locations.length != 2 || locations[0].isBlank() || locations[1].isBlank()) {
+            throw invalidRoute();
+        }
+        return locations;
     }
 
     private ApiResponse<RouteResult> osrmRoute(RouteRequest request) {
@@ -122,8 +164,7 @@ public class RouteController {
         String profile = switch (request.mode()) {
             case walking -> "foot";
             case cycling -> "bike";
-            case driving -> "car";
-            default -> "car";
+            case driving, transit, subway -> "car";
         };
         String coordinates = format(from) + ";" + format(to);
         try {
@@ -144,8 +185,14 @@ public class RouteController {
             if (distance < 0 || duration < 0 || points.size() < 2) {
                 throw invalidRoute();
             }
+            // Without the Amap key public transport only borrows the road geometry and a
+            // speed-based estimate; no line names are invented.
+            boolean preview = request.mode().isPublicTransport();
+            long seconds = preview
+                ? Math.round(distance / request.mode().previewMetersPerSecond())
+                : Math.round(duration);
             return ApiResponse.success(new RouteResult(
-                request.dayIndex(), Math.round(distance), Math.round(duration), "WGS84", points
+                request.dayIndex(), Math.round(distance), seconds, "WGS84", points, List.of(), preview
             ));
         } catch (RestClientException | NumberFormatException exception) {
             throw invalidRoute();
@@ -182,36 +229,61 @@ public class RouteController {
     private static List<List<Double>> readCoordinates(JsonNode steps) {
         List<List<Double>> coordinates = new ArrayList<>();
         for (JsonNode step : steps) {
-            for (String point : step.path("polyline").asText().split(";")) {
-                if (point.isBlank()) {
-                    continue;
-                }
-                String[] pair = point.split(",");
-                if (pair.length != 2) {
-                    throw invalidRoute();
-                }
-                double lng = Double.parseDouble(pair[0]);
-                double lat = Double.parseDouble(pair[1]);
-                if (!Double.isFinite(lng) || !Double.isFinite(lat)
-                    || Math.abs(lng) > 180 || Math.abs(lat) > 90) {
-                    throw invalidRoute();
-                }
-                List<Double> coordinate = List.of(lng, lat);
-                if (coordinates.isEmpty() || !coordinate.equals(coordinates.get(coordinates.size() - 1))) {
-                    coordinates.add(coordinate);
-                }
-            }
+            appendPolyline(coordinates, step.path("polyline").asText());
         }
         return coordinates;
     }
 
-    private static ApiException invalidRoute() {
+    /** Appends an Amap "lng,lat;lng,lat" polyline, skipping repeated points. */
+    static void appendPolyline(List<List<Double>> coordinates, String polyline) {
+        for (String point : polyline.split(";")) {
+            if (point.isBlank()) {
+                continue;
+            }
+            String[] pair = point.split(",");
+            if (pair.length != 2) {
+                throw invalidRoute();
+            }
+            double lng = Double.parseDouble(pair[0]);
+            double lat = Double.parseDouble(pair[1]);
+            if (!Double.isFinite(lng) || !Double.isFinite(lat)
+                || Math.abs(lng) > 180 || Math.abs(lat) > 90) {
+                throw invalidRoute();
+            }
+            List<Double> coordinate = List.of(lng, lat);
+            if (coordinates.isEmpty() || !coordinate.equals(coordinates.get(coordinates.size() - 1))) {
+                coordinates.add(coordinate);
+            }
+        }
+    }
+
+    static ApiException invalidRoute() {
         return new ApiException(HttpStatus.BAD_GATEWAY, "Routing provider did not return usable data");
     }
 
     public enum TravelMode {
-        walking, driving, cycling, transit
+        walking, driving, cycling, transit, subway;
+
+        boolean isPublicTransport() {
+            return this == transit || this == subway;
+        }
+
+        /** Door-to-door speed used for previews: 22 km/h by bus, 30 km/h by subway. */
+        double previewMetersPerSecond() {
+            return this == subway ? 30 / 3.6 : 22 / 3.6;
+        }
     }
+
+    /** One ride or walk of a public transport plan, e.g. "地铁1号线" from 南门兜 to 达道. */
+    public record Segment(
+        String kind,
+        String line,
+        String from,
+        String to,
+        int stops,
+        long distanceMeters,
+        long durationSeconds
+    ) {}
 
     public record Stop(
         @NotNull @DecimalMin("-90") @DecimalMax("90") Double lat,
@@ -229,6 +301,8 @@ public class RouteController {
         long distanceMeters,
         long durationSeconds,
         String coordinateSystem,
-        List<List<Double>> coordinates
+        List<List<Double>> coordinates,
+        List<Segment> segments,
+        boolean preview
     ) {}
 }

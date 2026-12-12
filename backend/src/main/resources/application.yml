@@ -32,6 +32,8 @@ app:
       timeout: ${QWEN_TIMEOUT:45s}
   amap:
     api-key: ${AMAP_WEB_SERVICE_KEY:}
+    # Amap city code used for bus/subway planning (0591 = Fuzhou).
+    transit-city: ${AMAP_TRANSIT_CITY:0591}
   routing:
     osrm:
       enabled: ${ROUTING_OSRM_ENABLED:true}
