@@ -1,6 +1,8 @@
 package com.minroamer.trip;
 
 import com.minroamer.common.ApiException;
+import com.minroamer.user.User;
+import com.minroamer.user.UserRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -9,7 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BuddyService {
     private final BuddyPostRepository posts;
-    public BuddyService(BuddyPostRepository posts) { this.posts = posts; }
+    private final UserRepository users;
+    public BuddyService(BuddyPostRepository posts, UserRepository users) {
+        this.posts = posts;
+        this.users = users;
+    }
 
     @Transactional
     public BuddyPostResponse create(Long authorId, BuddyPostRequest request) {
@@ -30,6 +36,27 @@ public class BuddyService {
     @Transactional(readOnly = true)
     public List<BuddyPostResponse> byUser(Long userId) {
         return mine(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BuddyFeedResponse> feed() {
+        return posts.findTop30ByOrderByCreatedAtDesc().stream()
+            .filter(post -> post.getTitle().trim().length() >= 2
+                && post.getDescription().trim().length() >= 2)
+            .map(post -> {
+            User author = users.findById(post.getAuthorId()).orElse(null);
+            String name = author == null
+                ? "旅人"
+                : (author.getNickname() == null || author.getNickname().isBlank()
+                    ? author.getUsername()
+                    : author.getNickname());
+            String avatar = author == null ? null : author.getAvatarUrl();
+            return new BuddyFeedResponse(
+                post.getId(), post.getAuthorId(), name, avatar, post.getTitle(),
+                post.getDestination(), post.getTravelDate(), post.getDescription(),
+                post.getCreatedAt()
+            );
+        }).toList();
     }
 
     @Transactional
