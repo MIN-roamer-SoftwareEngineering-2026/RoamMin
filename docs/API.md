@@ -424,3 +424,77 @@ Example response (HTTP 200)
 ```json
 {"code":0,"message":"success","data":{"reply":"Start in the old quarter."}}
 ```
+
+## Route planning
+
+### POST /routes
+
+Calculate a route between two consecutive itinerary stops. Use the application's bearer token when calling the API from a signed-in session.
+
+The request uses WGS84 latitude and longitude coordinates.
+
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `dayIndex` | Integer | Required, nonnegative; day 0 is the first day. |
+| `mode` | String | Required: `walking`, `driving`, `cycling`, `transit`, or `subway`. |
+| `stops` | Array | Required; exactly two stops. |
+| `stops[].lat` | Number | Required; between -90 and 90. |
+| `stops[].lng` | Number | Required; between -180 and 180. |
+
+Example request:
+
+```json
+{
+  "dayIndex": 0,
+  "mode": "walking",
+  "stops": [
+    {"lat": 26.087, "lng": 119.298},
+    {"lat": 26.081, "lng": 119.305}
+  ]
+}
+```
+
+Illustrative successful response (HTTP 200):
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "dayIndex": 0,
+    "distanceMeters": 1200,
+    "durationSeconds": 900,
+    "coordinateSystem": "WGS84",
+    "coordinates": [[119.298, 26.087], [119.305, 26.081]],
+    "segments": [],
+    "preview": false
+  }
+}
+```
+
+Actual distance, duration and geometry depend on the routing provider.
+
+| Response field | Description |
+| --- | --- |
+| `dayIndex` | Requested itinerary day. |
+| `distanceMeters` | Route distance in meters. |
+| `durationSeconds` | Route duration in seconds. |
+| `coordinateSystem` | `GCJ-02` for Amap or `WGS84` for OSRM. |
+| `coordinates` | Ordered longitude/latitude pairs for the route geometry. |
+| `segments` | Public transport or walking segments, when available. |
+| `preview` | Whether the result is an estimated public transport preview. |
+
+Each segment contains `kind`, `line`, `from`, `to`, `stops`, `distanceMeters` and `durationSeconds`.
+
+Amap provides routing when its API key is configured. Without the key, OSRM is used when enabled. For bus and subway requests, the OSRM fallback uses road geometry and an estimated duration, sets `preview` to `true`, and does not invent line names.
+
+Error responses:
+
+| HTTP status | Meaning |
+| --- | --- |
+| 400 | Invalid request fields. |
+| 422 | Amap returned no route for the requested leg. |
+| 502 | The routing provider did not return usable data. |
+| 503 | No Amap key is configured and OSRM is disabled. |
+
+See `RouteController.java` and [the routing contract](TRIP_ROUTING_CONTRACT.md) for implementation details.

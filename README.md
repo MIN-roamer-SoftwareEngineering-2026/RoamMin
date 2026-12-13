@@ -49,6 +49,27 @@ and serves the API under `/api/v1`. By default, it stores local H2 data in
 `backend/data/`.
 
 
+### Linux and macOS
+
+Open a second terminal in the project root and run:
+
+```sh
+export JWT_SECRET="$(openssl rand -base64 32)"
+cd backend
+mvn -DskipTests package
+java -jar target/min-roamer-api-0.1.0-SNAPSHOT.jar
+```
+
+Keep the terminal open. Open the frontend URL printed by Vite.
+
+Verify the frontend-to-backend connection:
+
+```sh
+curl -i http://localhost:5173/api/v1/auth/me
+```
+
+An HTTP 401 response is expected without authentication.
+
 ### Verify the connection
 
 With both servers running, open a new PowerShell window and run:
@@ -77,6 +98,22 @@ Set these in the environment that starts the backend. For a local H2 run with re
 | `DASHSCOPE_API_KEY` | Live AI features | Provider API key. Keep it on the backend. |
 | `QWEN_ENDPOINT`, `QWEN_MODEL` | Live AI features | Provider endpoint and model identifier. Both default to empty. See the [AI setup guide](docs/AI_ASSISTANT.md). |
 | `QWEN_TIMEOUT` | Optional for AI requests | Provider request timeout. Defaults to `45s`. |
+
+
+### Route provider configuration
+
+The backend routing controller supports these Spring properties:
+
+| Property | Default / purpose |
+| --- | --- |
+| `app.amap.api-key` | Empty; enables Amap routing when configured. |
+| `app.amap.transit-city` | `0591` (Fuzhou). |
+| `app.routing.osrm.enabled` | `true`; enables OSRM routing when the Amap key is absent. |
+| `app.routing.osrm.base-url` | `https://router.project-osrm.org` |
+
+Refer to `backend/src/main/resources/application.yml` for environment variable mappings. Keep provider credentials on the backend.
+
+Without an Amap key, public transport routes returned by OSRM are estimates and do not contain real bus or subway line information.
 
 ## Troubleshooting
 
@@ -111,6 +148,12 @@ One possible cause is missing provider configuration. In the PowerShell window u
 
 If any result is `False`, set the missing value using the [AI setup guide](docs/AI_ASSISTANT.md), restart the backend in that window, and retry while signed in. If all three are present and the error persists, check the backend log and provider availability.
 
+### Route planning fails or only shows a preview
+
+Check the backend routing provider configuration and network connectivity. Without an Amap key, the backend can use OSRM when enabled. Bus and subway results from this fallback are previews, not actual public transport schedules.
+
+If routing is unavailable, inspect the backend logs and retry with a supported travel mode. See the [API contract](docs/API.md#post-routes).
+
 ## Demo accounts
 
 For a fresh local H2 database, register two test accounts in the app. Sign in with the first account, create a trip, and invite the second account by username. Then sign in with the second account and confirm that the shared trip appears in My Trips.
@@ -129,4 +172,20 @@ User pages now include a dark navy/orange traveler center, profile editing and a
 
 The destination module (C team) adds a public Fuzhou places list with keyword and category filtering plus a detail page; it falls back to a local sample until the places API is available. See [Destination module](docs/DESTINATION_MODULE.md).
 
-Map, saved itinerary scheduling, budget, and community square modules are reserved for their owning teams. The personal homepage reuses the existing trip, favorite, buddy-post and member APIs.
+- Trip management: create trips, invite members, publish trips and manage favorites.
+- Itinerary planning: organize destinations by day and reorder saved stops.
+- Route planning: walking, driving, cycling, bus and subway route previews.
+- Expense management: record and list trip expenses.
+- Personal space: personal travel content and the travel meadow.
+- Buddy posts: create, list and delete travel companion posts.
+
+See the [API contract](docs/API.md) and [trip routing contract](docs/TRIP_ROUTING_CONTRACT.md) for implementation details.
+
+## Beta deployment
+
+Public Beta URL: https://roammin-beta.119-28-115-209.sslip.io/
+
+- [Deployment and maintenance guide](docs/BETA_DEPLOYMENT.md)
+- [MySQL database runbook](docs/BETA_DATABASE.md)
+- [Map tile deployment](docs/MAP_TILE_DEPLOYMENT.md)
+- [AI configuration](docs/AI_ASSISTANT.md)
