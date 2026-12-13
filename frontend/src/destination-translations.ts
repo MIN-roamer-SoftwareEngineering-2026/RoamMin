@@ -6,7 +6,7 @@ export const destinationTranslations = {
     dest: {
       nav: '推荐地点',
       explore: '探索',
-      eyebrow: 'RECOMMENDED PLACES / FUZHOU',
+      eyebrow: '福州推荐地点 · RECOMMENDED',
       title: '从福州出发的推荐地点',
       lead: '一份人工整理的福州地点样例，用来跑通浏览、筛选和详情。地点接口接通后，页面不用改，只替换数据源。',
       search: '搜索推荐地点',
@@ -36,7 +36,7 @@ export const destinationTranslations = {
       highlights: '推荐理由',
       related: '同类推荐',
       back: '返回推荐地点列表',
-      detailEyebrow: 'RECOMMENDED PLACE / FUZHOU',
+      detailEyebrow: '推荐地点 · FUZHOU',
       notFound: '没有找到这个推荐地点。',
       planTrip: '用它创建行程',
       loginToPlan: '登录后创建行程',

@@ -281,7 +281,9 @@ export function MyHomePage() {
             <p className="eyebrow">{t("personalSpace")}</p>
             <h1>
               {user.nickname || user.username}
-              <span className="traveler-pill">MIN TRAVELER</span>
+              <span className="traveler-pill" aria-hidden="true">
+                MIN TRAVELER
+              </span>
             </h1>
             <p>@{user.username}</p>
           </div>
