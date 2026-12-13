@@ -60,10 +60,13 @@ export default function TripExpensePanel({
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [category, setCategory] = useState<ExpenseCategory>("food");
+  const [expenseTitle, setExpenseTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [expenseDate, setExpenseDate] = useState(localToday);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<"amount" | "request" | null>(null);
+  const [saveError, setSaveError] = useState<
+    "title" | "amount" | "request" | null
+  >(null);
   const [lastAdded, setLastAdded] = useState<Expense | null>(null);
   const [showAllExpenses, setShowAllExpenses] = useState(false);
 
@@ -169,6 +172,7 @@ export default function TripExpensePanel({
     if (!popup || !button) return;
 
     if (!saving && !saveError) {
+      setExpenseTitle("");
       setAmount("");
       setExpenseDate(localToday());
     }
@@ -203,6 +207,12 @@ export default function TripExpensePanel({
     setSaveError(null);
     setLastAdded(null);
 
+    const itemTitle = expenseTitle.trim();
+    if (!itemTitle) {
+      setSaveError("title");
+      return;
+    }
+
     let cents: number;
     try {
       cents = yuanToCents(amount);
@@ -214,7 +224,7 @@ export default function TripExpensePanel({
     setSaving(true);
     try {
       const entry = await createExpense(tripId, {
-        title: categoryNames[category][0],
+        title: itemTitle,
         category,
         date: expenseDate,
         amount_cents: cents,
@@ -306,7 +316,7 @@ export default function TripExpensePanel({
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">{text("类别", "Category")}</th>
+                      <th scope="col">{text("花在哪", "What was it for")}</th>
                       <th scope="col">{text("日期", "Date")}</th>
                       <th scope="col" className="expense-money">
                         {text("金额（元）", "Amount (CNY)")}
@@ -317,7 +327,12 @@ export default function TripExpensePanel({
                   <tbody>
                     {visibleExpenses.map((item) => (
                       <tr key={item.id}>
-                        <td>{categoryLabel(item.category)}</td>
+                        <td>
+                          <span className="expense-item-title">{item.title}</span>
+                          <small className="expense-item-category">
+                            {categoryLabel(item.category)}
+                          </small>
+                        </td>
                         <td>
                           <time dateTime={item.date} title={item.date}>
                             {showAllExpenses ? item.date : item.date.slice(5)}
@@ -357,6 +372,22 @@ export default function TripExpensePanel({
           <h4 className="expense-tag-title">
             {text("费用录入", "Expense entry")}
           </h4>
+
+          <label className="expense-field expense-field-title">
+            {text("花在哪", "What was it for")}
+            <input
+              type="text"
+              required
+              maxLength={100}
+              readOnly={saving}
+              placeholder={text(
+                "例如：三坊七巷鱼丸",
+                "e.g. Fish balls at Sanfang Qixiang",
+              )}
+              value={expenseTitle}
+              onChange={(event) => setExpenseTitle(event.target.value)}
+            />
+          </label>
 
           <label className="expense-field expense-field-category">
             {text("费用类别", "Category")}
@@ -414,6 +445,11 @@ export default function TripExpensePanel({
           </button>
 
           <p className="expense-feedback" role="status" aria-atomic="true">
+            {saveError === "title" &&
+              text(
+                "请填写这笔钱花在哪。",
+                "Enter what this expense was for.",
+              )}
             {saveError === "amount" &&
               text(
                 "请输入 0.01 至 21,474,836.47 元的金额，最多两位小数。",
@@ -427,7 +463,8 @@ export default function TripExpensePanel({
             {lastAdded && (
               <>
                 {text("已添加：", "Added: ")}
-                {categoryLabel(lastAdded.category)} · {money(lastAdded.amount_cents)}
+                {lastAdded.title} · {categoryLabel(lastAdded.category)} ·{" "}
+                {money(lastAdded.amount_cents)}
               </>
             )}
           </p>
