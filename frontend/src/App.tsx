@@ -216,10 +216,12 @@ export default function App() {
   async function switchLanguage(language: "zh" | "en") {
     localStorage.setItem("min-roamer.language", language);
     await i18n.changeLanguage(language);
-    document.documentElement.lang = language;
+    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   }
   useEffect(() => {
-    document.documentElement.lang = i18n.language;
+    document.documentElement.lang = i18n.language.startsWith("zh")
+      ? "zh-CN"
+      : "en";
     document.title = `${title} · MIN-roamer`;
   }, [title]);
   return (
