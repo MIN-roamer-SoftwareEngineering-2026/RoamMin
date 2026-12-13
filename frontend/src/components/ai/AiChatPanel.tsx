@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ChatCircleDots, PaperPlaneTilt } from "@phosphor-icons/react";
+import { ChatCircleDots, PaperPlaneTilt, Sparkle } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { aiApi, aiErrorKey } from "../../api/ai";
 import type { ChatMessage } from "../../types";
@@ -106,6 +106,24 @@ export function AiChatPanel() {
             <li className="ai-message ai-message-user">
               <strong>{t("aiYou")}</strong>
               <p>{message.trim()}</p>
+            </li>
+          )}
+          {busy && (
+            <li className="ai-message ai-message-thinking">
+              <strong>{t("aiAssistant")}</strong>
+              <div className="ai-chat-thinking">
+                <Sparkle
+                  className="ai-thinking-icon"
+                  size={18}
+                  aria-hidden="true"
+                />
+                <span className="ai-chat-dots" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className="ai-sr-only">{t("aiReplying")}</span>
+              </div>
             </li>
           )}
         </ol>
