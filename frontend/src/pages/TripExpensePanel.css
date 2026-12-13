@@ -169,6 +169,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.expense-item-title {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.expense-item-category {
+  display: block;
+  margin-top: 1px;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
 .expense-tag-summary .expense-expand {
   display: flex;
   align-items: center;
@@ -347,9 +359,14 @@
   .expense-tag-entry {
     grid-template-areas:
       "heading  heading"
+      "title    title"
       "category amount"
       "date     date"
       "submit   submit";
+  }
+
+  .expense-field-title {
+    grid-area: title;
   }
 
   .trip-expense-dialog .expense-tag-entry {
