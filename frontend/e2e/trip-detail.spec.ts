@@ -55,8 +55,7 @@ test("trip detail supports navigation, refresh, members, expenses and both langu
       detail.getByRole("region", { name: "Trip members · 2" }),
     ).toBeVisible();
     const placePanel = detail.getByRole("region", {
-      name: "Places",
-      exact: true,
+      name: /^Places(?:\s|$)/,
     });
     await expect(placePanel).toBeVisible();
     await expect(

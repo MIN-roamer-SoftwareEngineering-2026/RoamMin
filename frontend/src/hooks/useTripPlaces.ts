@@ -53,6 +53,10 @@ export function useTripPlaces(tripId: number | null): TripPlacesController {
   const [attempt, setAttempt] = useState(0);
   // Mutations read the freshest plan without being re-created on every change.
   const daysRef = useRef<TripPlaceDay[]>([]);
+  // A mutation invalidates any older load before React starts the next effect.
+  // This closes the window where an initial empty GET resolves after a successful
+  // POST and overwrites the newly reloaded plan.
+  const loadGenerationRef = useRef(0);
   daysRef.current = days;
 
   useEffect(() => {
@@ -61,28 +65,34 @@ export function useTripPlaces(tripId: number | null): TripPlacesController {
       return;
     }
     let active = true;
+    const generation = ++loadGenerationRef.current;
     setLoading(true);
     socialApi
       .tripPlaces(tripId)
       .then((next) => {
-        if (!active) return;
+        if (!active || generation !== loadGenerationRef.current) return;
         setDays(next);
         setFailed(false);
       })
       .catch(() => {
-        if (!active) return;
+        if (!active || generation !== loadGenerationRef.current) return;
         setDays([]);
         setFailed(true);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active && generation === loadGenerationRef.current) {
+          setLoading(false);
+        }
       });
     return () => {
       active = false;
     };
   }, [tripId, attempt]);
 
-  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  const reload = useCallback(() => {
+    loadGenerationRef.current += 1;
+    setAttempt((value) => value + 1);
+  }, []);
 
   const add = useCallback(
     async (destinationId: string, dayIndex: number) => {
@@ -93,12 +103,30 @@ export function useTripPlaces(tripId: number | null): TripPlacesController {
         : 0;
       setBusy(true);
       try {
-        await socialApi.addTripPlace(tripId, {
+        const created = await socialApi.addTripPlace(tripId, {
           destinationId,
           dayIndex,
           sortOrder: nextOrder,
         });
-        reload();
+        loadGenerationRef.current += 1;
+        // Commit the persisted row immediately so the route list and map do
+        // not wait for a separate async reload before rendering the new stop.
+        setDays((current) => {
+          const existingDay = current.find((item) => item.dayIndex === dayIndex);
+          if (existingDay) {
+            return current.map((item) =>
+              item.dayIndex === dayIndex
+                ? { ...item, places: [...item.places, created] }
+                : item,
+            );
+          }
+
+          return [...current, { dayIndex, places: [created] }].sort(
+            (left, right) => left.dayIndex - right.dayIndex,
+          );
+        });
+        setFailed(false);
+        setLoading(false);
         return true;
       } catch {
         return false;
@@ -106,7 +134,7 @@ export function useTripPlaces(tripId: number | null): TripPlacesController {
         setBusy(false);
       }
     },
-    [tripId, reload],
+    [tripId],
   );
 
   const moveTo = useCallback(
