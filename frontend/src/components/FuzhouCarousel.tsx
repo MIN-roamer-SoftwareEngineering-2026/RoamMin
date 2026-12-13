@@ -104,7 +104,6 @@ export function FuzhouCarousel() {
                   src={slide.image}
                   alt={en ? slide.enAlt : slide.zhAlt}
                   loading={slideIndex === 0 ? "eager" : "lazy"}
-                  fetchPriority={slideIndex === 0 ? "high" : "auto"}
                   onError={() =>
                     setFailed((items) =>
                       items.includes(slide.id) ? items : [...items, slide.id],
